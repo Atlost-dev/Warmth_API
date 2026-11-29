@@ -83,6 +83,17 @@ builder.Services.AddRateLimiter(o =>
 
 var app = builder.Build();
 
+// Al arrancar: aplica migraciones pendientes y crea el admin si no existe
+using (var scope = app.Services.CreateScope())
+{
+  var servicios = scope.ServiceProvider;
+  servicios.GetRequiredService<PostgresDbContext>().Database.Migrate();
+  InicializadorDatos.CrearAdministrador(
+    servicios.GetRequiredService<IUsuarioRepository>(),
+    servicios.GetRequiredService<IPasswordHasher<Usuario>>(),
+    app.Configuration);
+}
+
 app.UseForwardedHeaders();
 
 app.Use(async (ctx, next) =>
