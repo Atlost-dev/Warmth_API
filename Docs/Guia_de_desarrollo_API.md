@@ -38,8 +38,6 @@ dotnet add package Swashbuckle.AspNetCore.SwaggerUI
 
 ## 2. Arquitectura y Estructura de Carpetas
 
-Misma división en capas que el ejemplo:
-
 - **Controllers:** reciben la petición HTTP, leen el usuario del token, llaman al servicio y traducen el resultado a códigos HTTP. No contienen reglas de negocio ni consultas.
 - **Services:** reglas de negocio y validaciones (lanzan `ArgumentException` / `InvalidOperationException`, como `MisionService`).
 - **Repositories:** acceso a datos con EF Core. Una interfaz por entidad y una implementación Postgres.
@@ -505,15 +503,6 @@ Resto de servicios (los repositorios exponen las consultas que cada método nece
 | `PedidoService` | `Crear(usuarioId, dto)`, `ObtenerDelUsuario(usuarioId)`, `ObtenerPorId(usuarioId, id)`, `Cancelar(usuarioId, id)`, `ObtenerTodos(estado)`, `CambiarEstado(id, estado)`, `ObtenerResumen()` |
 
 `AdminController` no tiene servicio propio: usa `IPedidoService`, `IProductoService` y `ICategoriaService`.
-
-### Síncrono o asíncrono
-
-**Decisión del equipo: síncrono**, como el ejemplo (`ToList()`, `SaveChanges()`), en todas las capas. La diferencia, para referencia:
-
-- **Síncrono:** mientras Postgres responde, el hilo del servidor que atiende la petición se queda esperando sin hacer nada.
-- **Asíncrono** (`async Task<List<Producto>>`, `ToListAsync()`, `SaveChangesAsync()`): el hilo se libera mientras espera y puede atender otras peticiones. Es la práctica recomendada en ASP.NET Core, pero solo se nota con muchas peticiones a la vez, lo cual no ocurre en este proyecto.
-
-**No afecta al frontend:** las rutas, los JSON y los códigos HTTP son exactamente los mismos; Axios no puede distinguir una de otra. Solo cambia el código C# (las firmas llevan `Task<>` y las llamadas `await`). Lo importante es elegir una y usarla en **todas** las capas; mezclar ambas es lo que causa problemas.
 
 ---
 
