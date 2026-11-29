@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -87,5 +86,5 @@ public class AuthController : ControllerBase
   }
 
   // El Id siempre sale del token, nunca del cuerpo ni de la URL
-  private int UsuarioId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+  private int UsuarioId() => User.ObtenerUsuarioId();
 }
