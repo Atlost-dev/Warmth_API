@@ -26,13 +26,13 @@ Esta API corresponde a la materia de _Desarrollo de Servicios Web_ y es el backe
 ### Paquetes NuGet
 
 ```bash
-dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL
-dotnet add package Microsoft.EntityFrameworkCore.Design
-dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
+dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL --version '10.0.*'
+dotnet add package Microsoft.EntityFrameworkCore.Design --version '10.0.*'
+dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer --version '10.0.*'
 dotnet add package Swashbuckle.AspNetCore.SwaggerUI
 ```
 
-`Microsoft.AspNetCore.OpenApi` ya viene en `Warmth_API.csproj`. Herramienta de migraciones (una vez por equipo): `dotnet tool install --global dotnet-ef`.
+> **Importante:** los tres primeros paquetes deben ir en la versión `10.0.*`. Sin `--version`, NuGet instala la 11.x, que solo admite .NET 11, y falla con el error `NU1202`. Swashbuckle no depende de la versión del framework, por eso no lleva `--version`.
 
 ---
 
