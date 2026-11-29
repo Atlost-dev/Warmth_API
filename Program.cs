@@ -3,19 +3,40 @@ using Warmth_API.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddRouting(options => options.LowercaseUrls = true); // Swagger muestra /api/productos
+
 builder.Services.AddDbContext<PostgresDbContext>(options =>
   options.UseNpgsql(builder.Configuration.GetConnectionString("PostgreSqlConnection")));
 
+// CORS: solo los orígenes exactos de Cors:Origenes (nunca AllowAnyOrigin)
+var origenes = builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+  options.AddPolicy("WarmthFrontend", policy =>
+  {
+    policy.WithOrigins(origenes)
+          .AllowAnyHeader()
+          .AllowAnyMethod();
+  });
+});
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Swagger solo en desarrollo
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+  app.MapOpenApi();
+  app.UseSwaggerUI(options =>
+  {
+    options.SwaggerEndpoint("/openapi/v1.json", "Warmth API");
+  });
 }
 
 app.UseHttpsRedirection();
+app.UseCors("WarmthFrontend");
 
+app.MapControllers();
 
 app.Run();
