@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Warmth_API.Data;
+using Warmth_API.Repositories;
+using Warmth_API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +11,9 @@ builder.Services.AddRouting(options => options.LowercaseUrls = true); // Swagger
 
 builder.Services.AddDbContext<PostgresDbContext>(options =>
   options.UseNpgsql(builder.Configuration.GetConnectionString("PostgreSqlConnection")));
+
+builder.Services.AddScoped<IPedidoRepository, PedidoPostgresRepository>();
+builder.Services.AddScoped<IPedidoService, PedidoService>();
 
 // CORS: solo los orígenes exactos de Cors:Origenes (nunca AllowAnyOrigin)
 var origenes = builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? [];
