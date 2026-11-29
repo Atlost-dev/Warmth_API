@@ -1,6 +1,28 @@
 @Warmth_API_HostAddress = http://localhost:5131
+@tokenAdmin = REEMPLAZAR_CON_JWT_ADMIN
+@tokenCliente = REEMPLAZAR_CON_JWT_CLIENTE
+@pedidoId = 1
 
-GET {{Warmth_API_HostAddress}}/weatherforecast/
+### Resumen con token de administrador (200)
+GET {{Warmth_API_HostAddress}}/api/admin/resumen
+Authorization: Bearer {{tokenAdmin}}
 Accept: application/json
 
-###
+### Resumen con token de cliente (403)
+GET {{Warmth_API_HostAddress}}/api/admin/resumen
+Authorization: Bearer {{tokenCliente}}
+Accept: application/json
+
+### Resumen sin token (401)
+GET {{Warmth_API_HostAddress}}/api/admin/resumen
+Accept: application/json
+
+### Historial del cliente (200)
+GET {{Warmth_API_HostAddress}}/api/pedidos
+Authorization: Bearer {{tokenCliente}}
+Accept: application/json
+
+### Detalle de un pedido del cliente (200 para un pedido propio, 404 en otro caso)
+GET {{Warmth_API_HostAddress}}/api/pedidos/{{pedidoId}}
+Authorization: Bearer {{tokenCliente}}
+Accept: application/json
