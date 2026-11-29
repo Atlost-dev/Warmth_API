@@ -58,6 +58,10 @@ Warmth_API/
 ├── Data/
 │   ├── PostgresDbContext.cs        # DbSets, índices, precisión de decimales, datos semilla
 │   └── InicializadorDatos.cs       # Crea el usuario Administrador al arrancar si no existe
+├── Docs/
+│   ├── Guia_de_desarrollo_API.md    # Este documento
+│   ├── Proyecto Final — E-commerce Full Stack.pdf # Documento que establece los requisitos del proyecto
+│   └── Seguridad_API.md             # Elementos de seguridad que deben tenerse en cuenta para el desarrollo del proyecto
 ├── DTOs/
 │   ├── Auth/                       # LoginDto, RegistroDto, ActualizarPerfilDto, UsuarioDto, AuthRespuestaDto
 │   ├── Carrito/                    # AgregarItemDto, ActualizarCantidadDto, CarritoDto, DetalleCarritoDto
@@ -88,8 +92,6 @@ Warmth_API/
 │   ├── ICarritoService.cs           + CarritoService.cs
 │   └── IPedidoService.cs            + PedidoService.cs      # Checkout, cancelación, estados, resumen
 ├── Migrations/                      # Generadas por dotnet ef (no se editan a mano)
-├── Docs/
-│   └── Guia_de_desarrollo_API.md    # Este documento
 ├── Properties/launchSettings.json
 ├── appsettings.json                 # Sin secretos (ver sección 9)
 ├── appsettings.Development.json
