@@ -15,7 +15,7 @@ Esta API corresponde a la materia de _Desarrollo de Servicios Web_ y es el backe
 | Elemento | Elección |
 | :--- | :--- |
 | Framework | **ASP.NET Core Web API (.NET 10)** con controladores (`[ApiController]`). |
-| Base de datos | **PostgreSQL** mediante **Entity Framework Core** (`Npgsql.EntityFrameworkCore.PostgreSQL`). Solo Postgres, sin otros proveedores ni repositorios en archivos JSON. |
+| Base de datos | **PostgreSQL 18** mediante **Entity Framework Core** (`Npgsql.EntityFrameworkCore.PostgreSQL`). Solo Postgres, sin otros proveedores ni repositorios en archivos JSON. |
 | Migraciones | `dotnet ef` (`Microsoft.EntityFrameworkCore.Design`). |
 | Autenticación | **JWT Bearer** (`Microsoft.AspNetCore.Authentication.JwtBearer`), con roles `Cliente` y `Administrador`. |
 | Contraseñas | `PasswordHasher<Usuario>` de ASP.NET Core (ya viene en el framework, no agrega paquetes). |
