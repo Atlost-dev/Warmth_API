@@ -4,7 +4,7 @@
 
 Esta API corresponde a la materia de _Desarrollo de Servicios Web_ y es el backend del frontend descrito en `Warmth_E-commerce/Docs/Guia_de_desarrollo_frontend_tienda_audio_hi_fi.md`.
 
-**Documento rector:** _Proyecto Final – E-commerce Full Stack_ (PDF del docente). De ahí salen las **8 entidades mínimas**, los **endpoints mínimos** (se pueden agregar, no quitar) y las reglas de negocio. **Nombres de campo:** el frontend renombró algunos campos del PDF para simplificar su código; la API usa **los nombres del frontend**, porque el JSON debe coincidir con lo que lee React. Son los mismos datos con otro nombre (equivalencias en la sección 3.9). Lo que esta guía agrega por encima del mínimo se marca como _(extra)_. La estructura sigue el proyecto de clase **QuestLog** (`DSW_3P_PR01`): **Controller → Service → Repository → DbContext**, con JWT, CORS, Swagger y Entity Framework Core.
+**Documento rector:** _Proyecto Final – E-commerce Full Stack_ (PDF del docente). De ahí salen las **8 entidades mínimas**, los **endpoints mínimos** (se pueden agregar, no quitar) y las reglas de negocio. **Nombres de campo:** el frontend renombró algunos campos del PDF para simplificar su código; la API usa **los nombres del frontend**, porque el JSON debe coincidir con lo que lee React. Son los mismos datos con otro nombre (equivalencias en la sección 3.9). Lo que esta guía agrega por encima del mínimo se marca como _(extra)_. La estructura es **Controller → Service → Repository → DbContext**, con JWT, CORS, Swagger y Entity Framework Core.
 
 > **Regla de oro (compartida con el frontend):** toda la información que muestra o modifica la tienda sale de esta API y se guarda en PostgreSQL. La API es la que valida y aplica las reglas de negocio; las validaciones del frontend solo guían al usuario.
 
@@ -14,12 +14,12 @@ Esta API corresponde a la materia de _Desarrollo de Servicios Web_ y es el backe
 
 | Elemento | Elección |
 | :--- | :--- |
-| Framework | **ASP.NET Core Web API (.NET 10)** con controladores (`[ApiController]`), igual que el ejemplo. |
-| Base de datos | **PostgreSQL** mediante **Entity Framework Core** (`Npgsql.EntityFrameworkCore.PostgreSQL`). Solo Postgres: no se incluyen SQL Server ni el repositorio JSON del ejemplo. |
+| Framework | **ASP.NET Core Web API (.NET 10)** con controladores (`[ApiController]`). |
+| Base de datos | **PostgreSQL** mediante **Entity Framework Core** (`Npgsql.EntityFrameworkCore.PostgreSQL`). Solo Postgres, sin otros proveedores ni repositorios en archivos JSON. |
 | Migraciones | `dotnet ef` (`Microsoft.EntityFrameworkCore.Design`). |
 | Autenticación | **JWT Bearer** (`Microsoft.AspNetCore.Authentication.JwtBearer`), con roles `Cliente` y `Administrador`. |
 | Contraseñas | `PasswordHasher<Usuario>` de ASP.NET Core (ya viene en el framework, no agrega paquetes). |
-| Documentación | OpenAPI + **Swagger UI** (`Swashbuckle.AspNetCore.SwaggerUI`) en desarrollo, igual que el ejemplo. |
+| Documentación | OpenAPI + **Swagger UI** (`Swashbuckle.AspNetCore.SwaggerUI`) en desarrollo. |
 | Límite de intentos | Rate limiter integrado de ASP.NET Core (`AddRateLimiter`) en `POST /auth/login`. |
 | Despliegue | **Railway** (API + PostgreSQL en el mismo proyecto). Ver sección 10. |
 
@@ -39,7 +39,7 @@ dotnet add package Swashbuckle.AspNetCore.SwaggerUI
 ## 2. Arquitectura y Estructura de Carpetas
 
 - **Controllers:** reciben la petición HTTP, leen el usuario del token, llaman al servicio y traducen el resultado a códigos HTTP. No contienen reglas de negocio ni consultas.
-- **Services:** reglas de negocio y validaciones (lanzan `ArgumentException` / `InvalidOperationException`, como `MisionService`).
+- **Services:** reglas de negocio y validaciones (lanzan `ArgumentException` / `InvalidOperationException`).
 - **Repositories:** acceso a datos con EF Core. Una interfaz por entidad y una implementación Postgres.
 - **Data:** el `DbContext` y la configuración de las tablas.
 - **Models:** entidades que se convierten en tablas.
@@ -100,11 +100,11 @@ Warmth_API/
 
 ### Convenciones
 
-- **Nombres en español**, como el ejemplo y el frontend: `ObtenerTodos`, `Agregar`, `Actualizar`, `Eliminar`.
-- **Repositorios:** `{Entidad}PostgresRepository`, implementando `I{Entidad}Repository`. Se registran en `Program.cs` con `AddScoped`, igual que en el ejemplo.
+- **Nombres en español**, como el frontend: `ObtenerTodos`, `Agregar`, `Actualizar`, `Eliminar`.
+- **Repositorios:** `{Entidad}PostgresRepository`, implementando `I{Entidad}Repository`. Se registran en `Program.cs` con `AddScoped`.
 - **Rutas:** `[Route("api/[controller]")]` y `builder.Services.AddRouting(o => o.LowercaseUrls = true)` para que Swagger muestre `/api/productos`. La `VITE_API_URL` del frontend termina en `/api`.
 - **JSON en camelCase:** es el formato por defecto de ASP.NET Core y coincide con las propiedades que lee React (`imagenUrl`, `categoriaId`, `precioUnitario`…).
-- **Respuesta de error única:** `{ "mensaje": "..." }`, como `MisionesController`.
+- **Respuesta de error única:** `{ "mensaje": "..." }` en todos los controladores.
 - **Propiedades de navegación** (`Producto.Categoria`, `Pedido.Detalles`…) llevan `[JsonIgnore]` cuando el modelo se devuelve directamente, para evitar ciclos al serializar.
 - **Fechas en UTC:** siempre `DateTime.UtcNow`. Npgsql guarda `timestamp with time zone` y rechaza fechas que no sean UTC.
 - **Sin borrado físico** de productos, categorías ni usuarios: se desactivan (`Activo = false`). Los pedidos nunca se borran.
@@ -252,7 +252,7 @@ Extras de la API que no están en el PDF: `Producto.destacado`, `Pedido.direccio
 
 ## 4. DTOs
 
-Regla: **los modelos se usan directamente (como `Mision` en el ejemplo) cuando se pueden exponer tal cual**; se usa un DTO cuando el modelo tiene datos que no deben salir (hash de contraseña), campos que el cliente no debe mandar (rol, precio, total) o cuando la respuesta junta varias tablas.
+Regla: **los modelos se usan directamente cuando se pueden exponer tal cual**; se usa un DTO cuando el modelo tiene datos que no deben salir (hash de contraseña), campos que el cliente no debe mandar (rol, precio, total) o cuando la respuesta junta varias tablas.
 
 | Recurso | Entrada | Salida |
 | :--- | :--- | :--- |
@@ -288,7 +288,7 @@ ProductoStockBajoDto  { id, nombre, categoria, stock }
 ResumenDto            { totalPedidos, ventasTotales, productosStockBajo: ProductoStockBajoDto[] }
 ```
 
-- `AuthRespuestaDto` conserva los nombres del ejemplo (`access_token`, `token_type`, `expires_in`) y agrega `usuario` con el `rol`, que es lo que el frontend guarda en `AuthContext`.
+- `AuthRespuestaDto` usa los nombres estándar de OAuth (`access_token`, `token_type`, `expires_in`) y agrega `usuario` con el `rol`, que es lo que el frontend guarda en `AuthContext`.
 - `PedidoDto.cliente` es `"Nombre Apellidos"`; lo usa la tabla de pedidos del admin (`pedido.cliente`).
 - `DetalleCarritoDto.id` es el `Id` del `DetalleCarrito` (el `{id}` de `/carrito/items/{id}`). `precio` es el precio **actual** del producto; el precio se congela hasta crear el pedido.
 
@@ -296,7 +296,7 @@ ResumenDto            { totalPedidos, ventasTotales, productosStockBajo: Product
 
 ## 5. Reglas de Negocio
 
-Las constantes viven en `Services/ReglasNegocio.cs` (como el arreglo `Dificultades` de `MisionService`, pero compartido entre servicios):
+Las constantes viven en `Services/ReglasNegocio.cs`, compartidas entre servicios:
 
 ```csharp
 public static class ReglasNegocio
@@ -365,7 +365,7 @@ Pendiente ──> Pagado ──> Enviado ──> Entregado
 
 ## 6. Autenticación y Autorización (JWT)
 
-Misma configuración que el ejemplo (`Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` en Base64, `Jwt:ExpirationMinutes`, `ClockSkew = TimeSpan.Zero`). Diferencias:
+Configuración en `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` (en Base64) y `Jwt:ExpirationMinutes`, con `ClockSkew = TimeSpan.Zero` (validación completa en [Seguridad_API.md](Seguridad_API.md), sección 1.3). Además:
 
 - El token se genera en `AuthService` (no en el controlador) y lleva estos _claims_:
   - `ClaimTypes.NameIdentifier` → `Usuario.Id`
@@ -375,7 +375,7 @@ Misma configuración que el ejemplo (`Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` en 
   - `[AllowAnonymous]`: registro, login, `GET` de categorías y productos.
   - `[Authorize]`: perfil, direcciones, carrito, pedidos.
   - `[Authorize(Roles = "Administrador")]`: escrituras de categorías y productos, y todo `AdminController`.
-- Expiración: **120 minutos** (el ejemplo usa 30; en una tienda, 30 obliga a iniciar sesión a media compra). El frontend ya limpia la sesión y redirige a `/auth` cuando recibe 401.
+- Expiración: **120 minutos** (con menos, como 30 minutos, el cliente tendría que volver a iniciar sesión a media compra). El frontend ya limpia la sesión y redirige a `/auth` cuando recibe 401.
 
 ---
 
@@ -458,7 +458,7 @@ Todos los endpoints de las tablas anteriores son los mínimos del PDF, salvo los
 
 ## 8. Capas: qué método tiene cada una
 
-Mismo patrón que `IMisionRepository` / `IMisionService`. El servicio valida y aplica reglas; el repositorio solo consulta y guarda. Los métodos que no encuentran algo devuelven `null` o `false` (el controlador responde 404), y los errores de validación lanzan excepciones que el controlador convierte en código HTTP:
+Una interfaz y una implementación por entidad en cada capa. El servicio valida y aplica reglas; el repositorio solo consulta y guarda. Los métodos que no encuentran algo devuelven `null` o `false` (el controlador responde 404), y los errores de validación lanzan excepciones que el controlador convierte en código HTTP:
 
 ```csharp
 try { ... }
@@ -507,12 +507,12 @@ Resto de servicios (los repositorios exponen las consultas que cada método nece
 
 ## 9. Configuración (`Program.cs` y `appsettings`)
 
-Orden de `Program.cs`, partiendo del ejemplo:
+Orden de `Program.cs`:
 
 1. `AddControllers()`, `AddOpenApi()`, `AddRouting(LowercaseUrls)`.
 2. `AddDbContext<PostgresDbContext>(o => o.UseNpgsql(ConnectionStrings:PostgreSqlConnection))`.
 3. `AddScoped` de cada repositorio y servicio.
-4. JWT igual que el ejemplo.
+4. JWT con `AddAuthentication().AddJwtBearer(...)` (sección 6).
 5. CORS con la política `"WarmthFrontend"`, orígenes leídos de `Cors:Origenes` (en desarrollo `http://localhost:5173`, el puerto de Vite; en producción la URL de Vercel).
 6. `AddRateLimiter` con la política `"login"`.
 7. `app`: `UseForwardedHeaders` (Railway pasa la IP real del cliente en un encabezado), Swagger solo en desarrollo, `UseCors`, `UseRateLimiter`, `UseAuthentication`, `UseAuthorization`, `MapControllers`. Orden exacto y configuración de cada paso en [Seguridad_API.md](Seguridad_API.md), sección 3.
@@ -608,7 +608,7 @@ Las fases 3 a 5 son independientes entre sí una vez terminadas la 1 y la 2, as�
 
 | Tema | Decisión | Descartado y por qué |
 | :--- | :--- | :--- |
-| Código síncrono o asíncrono | **Síncrono** en todas las capas, como el ejemplo (sección 8). | Asíncrono: no cambia nada para el frontend y se aleja del ejemplo de clase. |
+| Código síncrono o asíncrono | **Síncrono** en todas las capas (sección 8). | Asíncrono: no cambia nada para el frontend y agrega `async`/`await` en todas las capas sin beneficio con el tráfico del proyecto. |
 | Desactivar una categoría con productos activos | **Se rechaza con 409**; el admin primero desactiva o cambia de categoría esos productos. | En cascada: al reactivar la categoría no se sabría qué productos estaban activos. Permitirlo sin más: productos "activos" que no salen en la tienda. |
 | Cancelación por el admin | **Desde `Pendiente` o `Pagado`** (simula un reembolso); el cliente solo desde `Pendiente`. Siempre devuelve stock. | Solo `Pendiente`: no habría forma de cancelar un pedido pagado. Desde `Enviado`: devolvería stock de algo que ya salió. |
 | Formato del folio | **`W-` + `Id` a 6 dígitos** (`W-000042`). | Con fecha o aleatorio: más lógica sin beneficio para el proyecto. |
