@@ -1,6 +1,6 @@
 # Auth — registro, login con JWT y perfil
 
-Rama `auth-y-usuario` · Issue #2 · Fase 2 de la [guía](Guia_de_desarrollo_API.md) (sección 11).
+Rama `auth-y-usuario` · Issue #2 · Fase 2 de la [guía](../Guia_de_desarrollo_API.md) (sección 11).
 
 ## Qué se hizo
 
@@ -11,7 +11,7 @@ Rama `auth-y-usuario` · Issue #2 · Fase 2 de la [guía](Guia_de_desarrollo_API
 | Servicio | `IAuthService` + `AuthService` | Reglas de contraseña (las mismas de `Auth.jsx`), correo normalizado, rol siempre `Cliente`, hash con `PasswordHasher`, mismo 401 para cualquier login fallido y generación del JWT. |
 | Controlador | `AuthController` | `POST /api/auth/registro` · `POST /api/auth/login` · `GET` y `PUT /api/auth/perfil`. El usuario sale del token (`ClaimTypes.NameIdentifier`). |
 | Arranque | `Data/InicializadorDatos.cs` | Crea el Administrador con `Admin:Email` / `Admin:Password` si no existe ninguno. |
-| Configuración | `Program.cs`, `appsettings.json` | JWT; rate limiter global (100/min) y `"login"` (5/min, también en el registro); forwarded headers; encabezados de seguridad; cuerpo de máximo 1 MB; botón **Authorize** en Swagger; `Database.Migrate()` al arrancar. Pipeline en el orden de [Seguridad](Seguridad_API.md), sección 3. |
+| Configuración | `Program.cs`, `appsettings.json` | JWT; rate limiter global (100/min) y `"login"` (5/min, también en el registro); forwarded headers; encabezados de seguridad; cuerpo de máximo 1 MB; botón **Authorize** en Swagger; `Database.Migrate()` al arrancar. Pipeline en el orden de [Seguridad](../Seguridad_API.md), sección 3. |
 | Pruebas | `Warmth_API.http` | 10 peticiones con la respuesta esperada (201, 400, 401, 409, 429). |
 | Documentación | `README.md` | Sección _Secretos en desarrollo_, con comandos para Mac/Linux, PowerShell y Git Bash. |
 
@@ -39,5 +39,14 @@ Rama `auth-y-usuario` · Issue #2 · Fase 2 de la [guía](Guia_de_desarrollo_API
 - `ForwardedHeaders` confía en cualquier proxy. Es correcto en Railway, pero hay que revisarlo si se cambia de hosting.
 
 **Pendientes**
-- La lista de cotejo de [Seguridad](Seguridad_API.md), sección 4, se completa al desplegar (llave y contraseña nuevas en Railway, `openapi.json` con 404 en producción).
+- La lista de cotejo de [Seguridad](../Seguridad_API.md), sección 4, se completa al desplegar (llave y contraseña nuevas en Railway, `openapi.json` con 404 en producción).
 - El aviso `Failed to determine the https port for redirect` al correr con el perfil `http` es normal en desarrollo.
+
+## Corrección de errores o bugs
+
+Observaciones de la revisión del PR.
+
+| Observación | Qué pasaba | Corrección |
+| :--- | :--- | :--- |
+| `Jwt:Key` válida en Base64 pero de menos de 32 bytes | La API arrancaba normal, pero la librería de JWT se negaba a firmar con HS256 (`IDX10720`). El error salía hasta el primer login o registro, como un 500. En el registro el usuario sí quedaba guardado, así que al reintentar recibía 409 sin haber podido entrar. | `Program.cs` revisa que la llave tenga al menos 32 bytes (256 bits) y, si no, la API no arranca y avisa: `Jwt:Key debe tener al menos 256 bits`. Probado con una llave de 16 bytes (no arranca) y con la llave real (arranca). |
+| `CreatedAtAction(nameof(ObtenerPerfil), respuesta)` en el registro: se pensó que `respuesta` iba como route values y el token terminaba en el `Location` | No era un bug: es la sobrecarga de 2 parámetros `(actionName, value)`, así que `respuesta` va en el body. Comprobado con `curl -i`: 201 con el `AuthRespuestaDto` en el body y `Location: /api/auth/perfil`, sin el token. | Se dejó igual. |

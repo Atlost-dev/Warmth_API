@@ -46,6 +46,9 @@ builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 // JWT: se validan emisor, audiencia, expiración y firma
 var jwt = builder.Configuration.GetSection("Jwt");
 var key = Convert.FromBase64String(jwt["Key"] ?? throw new InvalidOperationException("Falta configurar Jwt:Key"));
+// HS256 rechaza llaves de menos de 256 bits al firmar; se valida aquí para que falle al arrancar y no en el primer login
+if (key.Length < 32)
+  throw new InvalidOperationException("Jwt:Key debe tener al menos 256 bits (32 bytes en Base64)");
 builder.Services
   .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
   .AddJwtBearer(options =>
