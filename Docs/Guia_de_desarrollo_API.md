@@ -516,7 +516,7 @@ Orden de `Program.cs`, partiendo del ejemplo:
 4. JWT igual que el ejemplo.
 5. CORS con la política `"WarmthFrontend"`, orígenes leídos de `Cors:Origenes` (en desarrollo `http://localhost:5173`, el puerto de Vite; en producción la URL de Vercel).
 6. `AddRateLimiter` con la política `"login"`.
-7. `app`: `UseForwardedHeaders` (Railway pasa la IP real del cliente en un encabezado), Swagger solo en desarrollo, `UseCors`, `UseRateLimiter`, `UseAuthentication`, `UseAuthorization`, `MapControllers`.
+7. `app`: `UseForwardedHeaders` (Railway pasa la IP real del cliente en un encabezado), Swagger solo en desarrollo, `UseCors`, `UseRateLimiter`, `UseAuthentication`, `UseAuthorization`, `MapControllers`. Orden exacto y configuración de cada paso en [Seguridad_API.md](Seguridad_API.md), sección 3.
 8. Al arrancar: `Database.Migrate()` y `InicializadorDatos` (aplica migraciones pendientes y crea el admin).
 
 `appsettings.json` (sin secretos; se sube al repositorio):
@@ -553,7 +553,7 @@ dotnet ef database update
 
 ## 10. Despliegue en Railway
 
-_Pasos a verificar al momento de desplegar._
+_Pasos a verificar al momento de desplegar._ Antes de publicar, revisar [Seguridad_API.md](Seguridad_API.md).
 
 1. Crear un proyecto en Railway con un servicio **PostgreSQL** y un servicio conectado al repositorio de GitHub de la API (Railway detecta el `.csproj` y compila con .NET).
 2. En el servicio de la API, variables de entorno (en .NET, `:` se escribe `__`):
@@ -597,6 +597,7 @@ Las fases 3 a 5 son independientes entre sí una vez terminadas la 1 y la 2, as�
 - [ ] Resumen con total de pedidos, ventas (sin cancelados) y stock ≤ 5.
 - [ ] Errores con formato `{ mensaje }` y códigos HTTP correctos.
 - [ ] Sin secretos en el repositorio.
+- [ ] Lista de cotejo de [Seguridad_API.md](Seguridad_API.md) (sección 4) completa antes de publicar.
 - [ ] API publicada en Railway y consumida por el frontend en Vercel.
 - [ ] Recorrido de la evaluación presencial probado de punta a punta: registro, login, compra completa, consulta del pedido y cambio de estado desde el admin.
 
