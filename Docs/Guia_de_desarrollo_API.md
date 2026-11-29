@@ -369,7 +369,6 @@ Misma configuración que el ejemplo (`Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` en 
 
 - El token se genera en `AuthService` (no en el controlador) y lleva estos _claims_:
   - `ClaimTypes.NameIdentifier` → `Usuario.Id`
-  - `ClaimTypes.Email` → `Usuario.Email`
   - `ClaimTypes.Role` → `Usuario.Rol`
 - Los controladores obtienen el usuario con `int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!)` y lo pasan al servicio; **ningún endpoint recibe el `usuarioId` por el cuerpo o la URL**. Un cliente solo ve y modifica sus propias direcciones, carrito y pedidos (si pide un recurso ajeno, 404).
 - Atributos:
