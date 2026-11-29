@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Warmth_API.Data;
 using Warmth_API.Models;
 using Warmth_API.Repositories;
@@ -15,7 +16,24 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 1_000_000); // 1 MB
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+// Esquema Bearer en el documento OpenAPI: agrega el botón "Authorize" de Swagger para mandar el token
+builder.Services.AddOpenApi(options =>
+{
+  options.AddDocumentTransformer((document, context, cancellationToken) =>
+  {
+    document.Components ??= new OpenApiComponents();
+    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+    document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+    {
+      Type = SecuritySchemeType.Http,
+      Scheme = "bearer",
+      BearerFormat = "JWT"
+    };
+    document.Security ??= [];
+    document.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] });
+    return Task.CompletedTask;
+  });
+});
 builder.Services.AddRouting(options => options.LowercaseUrls = true); // Swagger muestra /api/productos
 
 builder.Services.AddDbContext<PostgresDbContext>(options =>
