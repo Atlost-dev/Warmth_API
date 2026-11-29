@@ -322,7 +322,7 @@ public static class ReglasNegocio
 - `GET /productos` público devuelve solo productos `Activo = true` cuya categoría también tenga `Activo = true`.
 - Un producto inactivo o con `Stock = 0` no se puede agregar al carrito.
 - `DELETE /productos/{id}` y `DELETE /categorias/{id}` **desactivan** (`activo = false`); se reactivan con `PUT` enviando `activo: true`.
-- No se puede desactivar una categoría que tenga productos activos (409), para no dejar productos huérfanos en el catálogo. _(Ver sección 12.)_
+- No se puede desactivar una categoría que tenga productos activos (409), para no dejar productos huérfanos en el catálogo.
 
 ### Carrito
 - La cantidad de un renglón va de 1 al stock disponible. Agregar un producto existente suma cantidades sin pasar del stock (400 si se pasa).
@@ -378,7 +378,7 @@ Misma configuración que el ejemplo (`Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` en 
   - `[AllowAnonymous]`: registro, login, `GET` de categorías y productos.
   - `[Authorize]`: perfil, direcciones, carrito, pedidos.
   - `[Authorize(Roles = "Administrador")]`: escrituras de categorías y productos, y todo `AdminController`.
-- Expiración sugerida: **120 minutos** (el ejemplo usa 30; en una tienda, 30 obliga a iniciar sesión a media compra). El frontend ya limpia la sesión y redirige a `/auth` cuando recibe 401.
+- Expiración: **120 minutos** (el ejemplo usa 30; en una tienda, 30 obliga a iniciar sesión a media compra). El frontend ya limpia la sesión y redirige a `/auth` cuando recibe 401.
 
 ---
 
@@ -613,14 +613,17 @@ Las fases 3 a 5 son independientes entre sí una vez terminadas la 1 y la 2, as�
 
 ---
 
-## 12. Decisiones Pendientes y Cambios para el Frontend
+## 12. Decisiones Tomadas y Cambios para el Frontend
 
-### Por confirmar con el equipo
+### Decisiones del equipo
 
-- **Desactivar una categoría con productos activos:** la guía propone rechazarlo (409). Alternativa: desactivar en cascada sus productos.
-- **Cancelación por el admin desde `Pagado`:** la guía la permite (simula un reembolso). Alternativa: solo desde `Pendiente`.
-- **Formato del folio:** se propone `W-` + `Id` a 6 dígitos.
-- **Expiración del token:** se proponen 120 minutos.
+| Tema | Decisión | Descartado y por qué |
+| :--- | :--- | :--- |
+| Código síncrono o asíncrono | **Síncrono** en todas las capas, como el ejemplo (sección 8). | Asíncrono: no cambia nada para el frontend y se aleja del ejemplo de clase. |
+| Desactivar una categoría con productos activos | **Se rechaza con 409**; el admin primero desactiva o cambia de categoría esos productos. | En cascada: al reactivar la categoría no se sabría qué productos estaban activos. Permitirlo sin más: productos "activos" que no salen en la tienda. |
+| Cancelación por el admin | **Desde `Pendiente` o `Pagado`** (simula un reembolso); el cliente solo desde `Pendiente`. Siempre devuelve stock. | Solo `Pendiente`: no habría forma de cancelar un pedido pagado. Desde `Enviado`: devolvería stock de algo que ya salió. |
+| Formato del folio | **`W-` + `Id` a 6 dígitos** (`W-000042`). | Con fecha o aleatorio: más lógica sin beneficio para el proyecto. |
+| Expiración del token | **120 minutos.** | 30 min: la sesión se cerraría a media compra o en la presentación. Más de un día: un token robado dura demasiado. _Refresh token_: no lo pide el proyecto. |
 
 ### Lo que el frontend debe ajustar o confirmar
 
