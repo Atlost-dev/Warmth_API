@@ -1,11 +1,18 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Warmth_API.Data;
 using Warmth_API.Models;
 using Warmth_API.Repositories;
 using Warmth_API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// La API solo recibe JSON pequeño (las imágenes son URLs)
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 1_000_000); // 1 MB
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -17,6 +24,27 @@ builder.Services.AddDbContext<PostgresDbContext>(options =>
 builder.Services.AddScoped<IUsuarioRepository, UsuarioPostgresRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+
+// JWT: se validan emisor, audiencia, expiración y firma
+var jwt = builder.Configuration.GetSection("Jwt");
+var key = Convert.FromBase64String(jwt["Key"] ?? throw new InvalidOperationException("Falta configurar Jwt:Key"));
+builder.Services
+  .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+  .AddJwtBearer(options =>
+  {
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+      ValidateIssuer = true,
+      ValidIssuer = jwt["Issuer"],
+      ValidateAudience = true,
+      ValidAudience = jwt["Audience"],
+      ValidateLifetime = true,
+      ClockSkew = TimeSpan.Zero,
+      ValidateIssuerSigningKey = true,
+      IssuerSigningKey = new SymmetricSecurityKey(key)
+    };
+  });
+builder.Services.AddAuthorization();
 
 // CORS: solo los orígenes exactos de Cors:Origenes (nunca AllowAnyOrigin)
 var origenes = builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? [];
@@ -30,9 +58,41 @@ builder.Services.AddCors(options =>
   });
 });
 
+// IP real del cliente detrás del proxy de Railway
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+  o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+  // shortcut: confía en cualquier proxy porque en Railway solo se llega a la app a través de su borde; revisar si se cambia de hosting
+  o.KnownIPNetworks.Clear();
+  o.KnownProxies.Clear();
+});
+
+// Límite de peticiones por IP: global 100/min y "login" 5/min (registro y login)
+builder.Services.AddRateLimiter(o =>
+{
+  o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+  static string Ip(HttpContext c) => c.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
+
+  o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(c =>
+    RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new() { PermitLimit = 100, Window = TimeSpan.FromMinutes(1) }));
+
+  o.AddPolicy("login", c =>
+    RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new() { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
+});
+
 var app = builder.Build();
 
-// Swagger solo en desarrollo
+app.UseForwardedHeaders();
+
+app.Use(async (ctx, next) =>
+{
+  ctx.Response.Headers.XContentTypeOptions = "nosniff";
+  ctx.Response.Headers.XFrameOptions = "DENY";
+  ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
+  await next();
+});
+
 if (app.Environment.IsDevelopment())
 {
   app.MapOpenApi();
@@ -44,6 +104,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("WarmthFrontend");
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
