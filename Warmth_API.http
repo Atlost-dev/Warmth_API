@@ -108,4 +108,103 @@ Content-Type: application/json
   "telefono": "55-1111"
 }
 
+### ───────────── Direcciones ─────────────
+
+### Listar direcciones del usuario → 200 (la predeterminada primero)
+GET {{Warmth_API_HostAddress}}/direcciones
+Authorization: Bearer {{login.response.body.access_token}}
+
+### Crear primera dirección → 201 (se marca predeterminada automáticamente)
+# @name crearDireccion
+POST {{Warmth_API_HostAddress}}/direcciones
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "calle": "Calle Durango",
+  "numeroExterior": "205",
+  "numeroInterior": "3B",
+  "colonia": "Roma Norte",
+  "ciudad": "Ciudad de México",
+  "estado": "CDMX",
+  "codigoPostal": "06700",
+  "referencias": "Portón negro",
+  "predeterminada": false
+}
+
+### Crear dirección con código postal inválido → 400
+POST {{Warmth_API_HostAddress}}/direcciones
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "calle": "Av. Reforma",
+  "numeroExterior": "100",
+  "colonia": "Juárez",
+  "ciudad": "Ciudad de México",
+  "estado": "CDMX",
+  "codigoPostal": "0670",
+  "predeterminada": false
+}
+
+### Actualizar dirección propia → 204
+PUT {{Warmth_API_HostAddress}}/direcciones/{{crearDireccion.response.body.id}}
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "calle": "Calle Durango",
+  "numeroExterior": "205",
+  "numeroInterior": "4A",
+  "colonia": "Roma Norte",
+  "ciudad": "Ciudad de México",
+  "estado": "CDMX",
+  "codigoPostal": "06700",
+  "referencias": "Edificio gris",
+  "predeterminada": true
+}
+
+### Eliminar dirección propia → 204
+DELETE {{Warmth_API_HostAddress}}/direcciones/{{crearDireccion.response.body.id}}
+Authorization: Bearer {{login.response.body.access_token}}
+
+### ───────────── Carrito ─────────────
+
+### Obtener carrito actual → 200 (vacío si no hay ítems)
+GET {{Warmth_API_HostAddress}}/carrito
+Authorization: Bearer {{login.response.body.access_token}}
+
+### Agregar producto al carrito (ajusta productoId a uno existente en BD) → 200 · 404 si no existe
+POST {{Warmth_API_HostAddress}}/carrito/items
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "productoId": 1,
+  "cantidad": 1
+}
+
+### Agregar con cantidad inválida (0) → 400
+POST {{Warmth_API_HostAddress}}/carrito/items
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "productoId": 1,
+  "cantidad": 0
+}
+
+### Actualizar cantidad de un ítem (ajusta el id del DetalleCarrito) → 200 · 404 si no existe
+PUT {{Warmth_API_HostAddress}}/carrito/items/1
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "cantidad": 2
+}
+
+### Eliminar ítem del carrito → 200 · 404 si no existe
+DELETE {{Warmth_API_HostAddress}}/carrito/items/1
+Authorization: Bearer {{login.response.body.access_token}}
+
 ###
