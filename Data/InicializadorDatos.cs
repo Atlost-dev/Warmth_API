@@ -18,11 +18,25 @@ public static class InicializadorDatos
     if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
       throw new InvalidOperationException("No existe un Administrador: configura Admin:Email y Admin:Password");
 
+    string emailNormalizado;
+    try
+    {
+      emailNormalizado = AuthService.NormalizarYValidarEmail(email);
+      AuthService.ValidarReglasPassword(password);
+    }
+    catch (ArgumentException ex)
+    {
+      throw new InvalidOperationException($"Configuración inválida para el Administrador inicial: {ex.Message}", ex);
+    }
+
+    if (repository.ObtenerPorEmail(emailNormalizado) != null)
+      throw new InvalidOperationException("Admin:Email ya pertenece a una cuenta existente en Usuarios.");
+
     var admin = new Usuario
     {
       Nombre = "Administrador",
       Apellidos = "Warmth",
-      Email = email.Trim().ToLowerInvariant(), // Igual que en AuthService, para que el login lo encuentre
+      Email = emailNormalizado,
       Telefono = "0000000000",
       Rol = ReglasNegocio.RolAdministrador,
       FechaRegistro = DateTime.UtcNow,
