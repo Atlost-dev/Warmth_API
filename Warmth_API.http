@@ -1,12 +1,112 @@
-@Warmth_API_HostAddress = http://localhost:5131
-@tokenAdmin = REEMPLAZAR_CON_JWT_ADMIN
-@tokenCliente = REEMPLAZAR_CON_JWT_CLIENTE
-@pedidoId = 1
+@Warmth_API_HostAddress = http://localhost:5131/api
 
-### Resumen con token de administrador (200)
-GET {{Warmth_API_HostAddress}}/api/admin/resumen
-Authorization: Bearer {{tokenAdmin}}
-Accept: application/json
+# Datos de prueba: cuenta de cliente que solo existe en tu base local
+@email = cliente@warmth.test
+@password = Warmth123!
+
+### ───────────── Auth ─────────────
+
+### Registro → 201 (la primera vez) · 409 si ya existe
+POST {{Warmth_API_HostAddress}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "Ana",
+  "apellidos": "Pérez López",
+  "email": "{{email}}",
+  "telefono": "5512345678",
+  "password": "{{password}}",
+  "confirmarPassword": "{{password}}"
+}
+
+### Registro con el mismo correo en mayúsculas → 409 (el correo se normaliza)
+POST {{Warmth_API_HostAddress}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "Ana",
+  "apellidos": "Pérez López",
+  "email": "  CLIENTE@Warmth.test ",
+  "telefono": "5512345678",
+  "password": "{{password}}",
+  "confirmarPassword": "{{password}}"
+}
+
+### Registro con contraseña sin símbolo → 400
+POST {{Warmth_API_HostAddress}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "Luis",
+  "apellidos": "Gómez",
+  "email": "luis@warmth.test",
+  "telefono": "5512345678",
+  "password": "Warmth1234",
+  "confirmarPassword": "Warmth1234"
+}
+
+### Registro intentando ser admin → 201 pero con "rol": "Cliente" (el rol del cuerpo se ignora)
+POST {{Warmth_API_HostAddress}}/auth/registro
+Content-Type: application/json
+
+{
+  "nombre": "Eva",
+  "apellidos": "Ruiz",
+  "email": "eva@warmth.test",
+  "telefono": "5598765432",
+  "password": "{{password}}",
+  "confirmarPassword": "{{password}}",
+  "rol": "Administrador"
+}
+
+### Login → 200 con access_token
+# @name login
+POST {{Warmth_API_HostAddress}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Login con contraseña incorrecta → 401 (mismo mensaje que con un correo inexistente)
+# Repetirlo 6 veces en menos de un minuto → 429
+POST {{Warmth_API_HostAddress}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "Incorrecta1!"
+}
+
+### Perfil → 200 (usa el token del login de arriba; ejecuta ese primero)
+GET {{Warmth_API_HostAddress}}/auth/perfil
+Authorization: Bearer {{login.response.body.access_token}}
+
+### Perfil sin token → 401
+GET {{Warmth_API_HostAddress}}/auth/perfil
+
+### Actualizar perfil → 200 con los datos nuevos
+PUT {{Warmth_API_HostAddress}}/auth/perfil
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Ana María",
+  "apellidos": "Pérez López",
+  "telefono": "5511112222"
+}
+
+### Actualizar perfil con teléfono inválido → 400
+PUT {{Warmth_API_HostAddress}}/auth/perfil
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Ana María",
+  "apellidos": "Pérez López",
+  "telefono": "55-1111"
+}
 
 ### Resumen con token de cliente (403)
 GET {{Warmth_API_HostAddress}}/api/admin/resumen

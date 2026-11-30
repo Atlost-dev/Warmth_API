@@ -533,7 +533,7 @@ Orden de `Program.cs`:
 }
 ```
 
-**Secretos en desarrollo** (nunca en `appsettings.json` ni en GitHub), con _user-secrets_:
+**Secretos en desarrollo** (nunca en `appsettings.json` ni en GitHub), con _user-secrets_. Los comandos para Windows (PowerShell y Git Bash) y el aviso de las comillas en las contraseñas están en el [README, sección _Secretos en desarrollo_](../README.md#secretos-en-desarrollo):
 
 ```bash
 dotnet user-secrets init

@@ -48,33 +48,59 @@ dotnet restore
 dotnet user-secrets set "ConnectionStrings:PostgreSqlConnection" "Host=localhost;Port=5432;Database=warmth;Username=...;Password=..."
 ```
 
-Los demás secretos son iguales para todos (cambia los `...` por tus datos):
+Después guarda la llave del JWT y el administrador inicial: los comandos para Mac, Linux y Windows están en [Secretos en desarrollo](#secretos-en-desarrollo).
 
-```bash
-dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 32)"
-```
-
-```bash
-dotnet user-secrets set "Admin:Email" "..."
-```
-
-```bash
-dotnet user-secrets set "Admin:Password" "..."
-```
-
-5. Crea las tablas aplicando las migraciones:
-
-```bash
-dotnet ef database update
-```
-
-6. Arranca la API:
+5. Arranca la API:
 
 ```bash
 dotnet run
 ```
 
-La API queda en `http://localhost:5131` y Swagger en `http://localhost:5131/swagger`. Todas las rutas llevan el prefijo `/api`.
+Al arrancar, la API aplica sola las migraciones pendientes (crea las tablas y las 4 categorías) y crea el administrador si todavía no existe. Queda en `http://localhost:5131` y Swagger en `http://localhost:5131/swagger`. Todas las rutas llevan el prefijo `/api`.
+
+## Secretos en desarrollo
+
+Cada integrante crea los suyos en su equipo: tu base es local, así que tu llave y tu administrador solo sirven ahí. Se guardan con _user-secrets_ en tu carpeta de usuario, fuera del repositorio. En producción (Railway) se usan otros valores, nuevos y distintos a los de desarrollo (ver [Seguridad](Docs/Seguridad_API.md), sección 4).
+
+| Secreto | Para qué |
+| :--- | :--- |
+| `ConnectionStrings:PostgreSqlConnection` | Conexión a tu Postgres ([Configurar PostgreSQL](#configurar-postgresql)) |
+| `Jwt:Key` | Llave aleatoria de 256 bits en Base64 con la que se firman los tokens. Sin ella la API no arranca. |
+| `Admin:Email` y `Admin:Password` | Cuenta del administrador inicial. La contraseña debe cumplir las mismas reglas que la de un cliente (8 a 64 caracteres, mayúscula, minúscula, número y símbolo). |
+
+### Llave del JWT
+
+**Mac o Linux** (terminal), y también **Git Bash** en Windows (viene con Git for Windows y trae `openssl`):
+
+```bash
+dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 32)"
+```
+
+**Windows con PowerShell** (funciona en Windows PowerShell 5.1 y en PowerShell 7, no hay que instalar nada):
+
+```powershell
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+dotnet user-secrets set "Jwt:Key" ([Convert]::ToBase64String($bytes))
+```
+
+No uses `Get-Random` ni `System.Random` para la llave: no son aleatorios de verdad y la llave se podría adivinar. **En CMD no hay forma sencilla; usa PowerShell o Git Bash.**
+
+### Administrador inicial
+
+Igual en todas las terminales. Pon los valores entre **comillas simples**: con comillas dobles, PowerShell y bash interpretan `$` y `!`, y la contraseña se guarda incompleta (`"Warm$th1!"` en PowerShell se guarda como `Warm1!`).
+
+```bash
+dotnet user-secrets set "Admin:Email" 'admin@tu-correo.com'
+```
+
+```bash
+dotnet user-secrets set "Admin:Password" 'Tu-Contraseña1!'
+```
+
+Revisa que se guardaron completos con `dotnet user-secrets list`.
+
+> **Solo se usan la primera vez.** Si ya hay un administrador en tu base, la API no vuelve a leer estos valores: cambiar `Admin:Password` después no cambia la contraseña del admin. Para empezar de nuevo, borra ese usuario de la tabla `Usuarios` y reinicia la API.
 
 ## Configurar PostgreSQL
 
@@ -104,7 +130,7 @@ El usuario y la contraseña dependen de cómo instalaste Postgres. Usa la fila q
 - **Instalador oficial:** en pgAdmin, clic derecho en _Databases → Create → Database_ y ponle `warmth`.
 - **Desde VS Code:** conéctate con la extensión de PostgreSQL a la base `postgres` y ejecuta `CREATE DATABASE warmth;`.
 
-No hace falta crear tablas: `dotnet ef database update` las crea todas, con las 4 categorías iniciales.
+No hace falta crear tablas: la API las crea al arrancar, con las 4 categorías iniciales (también puedes hacerlo a mano con `dotnet ef database update`).
 
 ### Problemas comunes
 
