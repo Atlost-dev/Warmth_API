@@ -54,11 +54,22 @@ public class ProductosController : ControllerBase
     }
   }
 
-  // PUT - Actualizar (incluye "activo" y "destacado"; "stock" se ignora, usar PATCH /stock)
+  // PUT - Actualizar; "activo" y "destacado" obligatorios, "stock" se ignora (usar PATCH /stock)
   [Authorize(Roles = ReglasNegocio.RolAdministrador)]
   [HttpPut("{id:int}")]
-  public IActionResult Actualizar(int id, Producto actualizado)
+  public IActionResult Actualizar(int id, ActualizarProductoDto dto)
   {
+    var actualizado = new Producto
+    {
+      Nombre = dto.Nombre,
+      Descripcion = dto.Descripcion,
+      Precio = dto.Precio,
+      ImagenUrl = dto.ImagenUrl,
+      CategoriaId = dto.CategoriaId,
+      Activo = dto.Activo!.Value,       // [Required] ya garantizó que vienen
+      Destacado = dto.Destacado!.Value
+    };
+
     try
     {
       if (!_service.Actualizar(id, actualizado))
