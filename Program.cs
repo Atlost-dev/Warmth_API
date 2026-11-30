@@ -39,6 +39,8 @@ builder.Services.AddRouting(options => options.LowercaseUrls = true); // Swagger
 builder.Services.AddDbContext<PostgresDbContext>(options =>
   options.UseNpgsql(builder.Configuration.GetConnectionString("PostgreSqlConnection")));
 
+builder.Services.AddScoped<IPedidoRepository, PedidoPostgresRepository>();
+builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioPostgresRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();

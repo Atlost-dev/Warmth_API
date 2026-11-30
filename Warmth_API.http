@@ -1,4 +1,7 @@
 @Warmth_API_HostAddress = http://localhost:5131/api
+@tokenAdmin = REEMPLAZAR_CON_JWT_ADMIN
+@tokenCliente = REEMPLAZAR_CON_JWT_CLIENTE
+@pedidoId = 1
 
 # Datos de prueba: cuenta de cliente que solo existe en tu base local
 @email = cliente@warmth.test

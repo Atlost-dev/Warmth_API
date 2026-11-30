@@ -582,6 +582,20 @@ Orden sugerido (cada fase en su rama, con Pull Request a `main`, igual que el fr
 
 Las fases 3 a 5 son independientes entre sí una vez terminadas la 1 y la 2, así que pueden repartirse entre integrantes. Cada fase agrega sus peticiones a `Warmth_API.http` y se prueba en Swagger antes del PR.
 
+### Avance de Pedidos y Administración (Issue #5)
+
+Estado de la rama `feature/pedidos-y-admin`.
+
+| Ruta | Estado actual | Comportamiento |
+| :--- | :--- | :--- |
+| `GET /api/pedidos` | Implementada | Devuelve el historial del usuario autenticado, del pedido más reciente al más antiguo. |
+| `GET /api/pedidos/{id}` | Implementada | Consulta el pedido por ID y por usuario. Devuelve `404` si el pedido no existe o pertenece a otra cuenta. |
+| `GET /api/admin/resumen` | Implementada | Requiere el rol `Administrador`. Devuelve el total de pedidos, la suma de ventas sin pedidos cancelados y los productos activos con stock de 5 o menos. |
+
+- `PedidoPostgresRepository` consulta PostgreSQL mediante Entity Framework Core. `PedidoService` convierte los pedidos a `PedidoDto` y reúne las métricas en `ResumenDto`. El repositorio y el servicio están registrados en `Program.cs`.
+- `Warmth_API.http` contiene cinco peticiones preparadas para validar el historial, el detalle y el acceso al resumen con un token de administrador, con un token de cliente y sin token. JWT ya está integrado en esta rama mediante la fusión de `main`. Queda pendiente ejecutar estas peticiones con JWT contra la API.
+- Quedan por implementar el checkout, la cancelación del cliente, el listado de pedidos de administración con filtro por estado, el cambio de estado y los listados administrativos de productos y categorías.
+
 ### Lista de cotejo
 
 - [ ] Las 8 entidades del PDF creadas por migración en Postgres, con todos sus atributos mínimos; categorías semilla presentes.
