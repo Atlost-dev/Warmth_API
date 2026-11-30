@@ -67,5 +67,9 @@ public class AdminController : ControllerBase
         {
             return BadRequest(new { mensaje = ex.Message });
         }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
     }
 }

@@ -77,6 +77,10 @@ public class PedidosController : ControllerBase
         {
             return BadRequest(new { mensaje = ex.Message });
         }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
     }
 
     private bool TryObtenerUsuarioId(out int usuarioId)
