@@ -28,6 +28,28 @@ public class PedidoService : IPedidoService
         return pedido is null ? null : ConvertirAPedidoDto(pedido);
     }
 
+    public PedidoDto Crear(int usuarioId, CrearPedidoDto datos)
+    {
+        var metodoPago = Array.Find(ReglasNegocio.MetodosPago, metodo =>
+            string.Equals(metodo, datos.MetodoPago.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (metodoPago is null)
+            throw new ArgumentException("El método de pago no es válido.");
+
+        return ConvertirAPedidoDto(_repository.CrearDesdeCarrito(usuarioId, datos.DireccionId, metodoPago));
+    }
+
+    public PedidoDto? Cancelar(int id, int usuarioId)
+    {
+        var pedido = _repository.ObtenerPorIdYUsuario(id, usuarioId);
+        if (pedido is null)
+            return null;
+
+        if (pedido.Estado != ReglasNegocio.EstadoPendiente)
+            throw new ArgumentException("Solo se pueden cancelar pedidos pendientes.");
+
+        return GuardarEstado(pedido, ReglasNegocio.EstadoCancelado);
+    }
+
     public List<PedidoDto> ObtenerTodos(string? estado)
     {
         var filtro = estado?.Trim();
@@ -48,6 +70,11 @@ public class PedidoService : IPedidoService
         if (nuevoEstado is null || !EsTransicionValida(pedido.Estado, nuevoEstado))
             throw new ArgumentException("La transición de estado del pedido no está permitida.");
 
+        return GuardarEstado(pedido, nuevoEstado);
+    }
+
+    private PedidoDto GuardarEstado(Pedido pedido, string nuevoEstado)
+    {
         if (!_repository.ActualizarEstado(pedido, nuevoEstado))
             throw new ArgumentException("El estado del pedido cambió. Consulta el pedido e inténtalo de nuevo.");
 

@@ -9,6 +9,8 @@ public interface IPedidoRepository
 
     Pedido? ObtenerPorIdYUsuario(int id, int usuarioId);
 
+    Pedido CrearDesdeCarrito(int usuarioId, int direccionId, string metodoPago);
+
     List<Pedido> ObtenerTodos(string? estado);
 
     Pedido? ObtenerPorId(int id);

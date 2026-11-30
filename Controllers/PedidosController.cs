@@ -41,6 +41,47 @@ public class PedidosController : ControllerBase
         return Ok(pedido);
     }
 
+    [HttpPost]
+    public ActionResult<PedidoDto> Crear(CrearPedidoDto datos)
+    {
+        if (!TryObtenerUsuarioId(out int usuarioId))
+            return Unauthorized();
+
+        try
+        {
+            var pedido = _service.Crear(usuarioId, datos);
+            return CreatedAtAction(nameof(ObtenerPorId), new { id = pedido.Id }, pedido);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { mensaje = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:int}/cancelar")]
+    public ActionResult<PedidoDto> Cancelar(int id)
+    {
+        if (!TryObtenerUsuarioId(out int usuarioId))
+            return Unauthorized();
+
+        try
+        {
+            var pedido = _service.Cancelar(id, usuarioId);
+            if (pedido is null)
+                return NotFound(new { mensaje = "No se encontró el pedido." });
+
+            return Ok(pedido);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+    }
+
     private bool TryObtenerUsuarioId(out int usuarioId)
     {
         return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out usuarioId)
