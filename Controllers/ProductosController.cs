@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Warmth_API.DTOs.Productos;
 using Warmth_API.Models;
 using Warmth_API.Services;
 
@@ -53,7 +54,7 @@ public class ProductosController : ControllerBase
     }
   }
 
-  // PUT - Actualizar (incluye "activo" y "destacado")
+  // PUT - Actualizar (incluye "activo" y "destacado"; "stock" se ignora, usar PATCH /stock)
   [Authorize(Roles = ReglasNegocio.RolAdministrador)]
   [HttpPut("{id:int}")]
   public IActionResult Actualizar(int id, Producto actualizado)
@@ -64,6 +65,25 @@ public class ProductosController : ControllerBase
         return NotFound(new { mensaje = $"No se encontró el producto con Id {id}" });
 
       return NoContent();
+    }
+    catch (ArgumentException ex)
+    {
+      return BadRequest(new { mensaje = ex.Message });
+    }
+  }
+
+  // PATCH - Ajustar stock de forma relativa: { "ajuste": 5 } suma, { "ajuste": -2 } resta
+  [Authorize(Roles = ReglasNegocio.RolAdministrador)]
+  [HttpPatch("{id:int}/stock")]
+  public IActionResult AjustarStock(int id, AjustarStockDto dto)
+  {
+    try
+    {
+      var stock = _service.AjustarStock(id, dto.Ajuste);
+      if (stock == null)
+        return NotFound(new { mensaje = $"No se encontró el producto con Id {id}" });
+
+      return Ok(new StockDto { Id = id, Stock = stock.Value });
     }
     catch (ArgumentException ex)
     {

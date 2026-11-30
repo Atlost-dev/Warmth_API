@@ -55,11 +55,11 @@ public class ProductoPostgresRepository : IProductoRepository
     if (existente == null)
       return false;
 
-    // Campo por campo: Id y FechaCreacion del cuerpo se ignoran
+    // Campo por campo: Id, FechaCreacion y Stock del cuerpo se ignoran.
+    // El stock solo cambia con AjustarStock: un valor fijo del formulario borraría las ventas hechas mientras estaba abierto
     existente.Nombre = producto.Nombre;
     existente.Descripcion = producto.Descripcion;
     existente.Precio = producto.Precio;
-    existente.Stock = producto.Stock;
     existente.ImagenUrl = producto.ImagenUrl;
     existente.CategoriaId = producto.CategoriaId;
     existente.Activo = producto.Activo;
@@ -77,6 +77,25 @@ public class ProductoPostgresRepository : IProductoRepository
     existente.Activo = false; // Sin borrado físico (guía §2)
     _context.SaveChanges();
     return true;
+  }
+
+  public int? AjustarStock(int id, int ajuste)
+  {
+    // Se suma al valor actual en la base (igual que crear/cancelar pedidos), así no se pisa una venta.
+    // La condición Stock + ajuste >= 0 evita dejar stock negativo aunque haya una compra al mismo tiempo
+    var filasAfectadas = _context.Productos
+      .Where(p => p.Id == id && p.Stock + ajuste >= 0)
+      .ExecuteUpdate(cambios => cambios.SetProperty(p => p.Stock, p => p.Stock + ajuste));
+
+    if (filasAfectadas == 0)
+    {
+      if (!_context.Productos.Any(p => p.Id == id))
+        return null;
+
+      throw new ArgumentException("El ajuste dejaría el stock en negativo.");
+    }
+
+    return _context.Productos.Where(p => p.Id == id).Select(p => p.Stock).First();
   }
 
   public List<Producto> ObtenerStockBajo(int limite)

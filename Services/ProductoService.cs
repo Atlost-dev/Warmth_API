@@ -60,6 +60,14 @@ public class ProductoService : IProductoService
     return _repository.Desactivar(id);
   }
 
+  public int? AjustarStock(int id, int ajuste)
+  {
+    if (ajuste == 0)
+      throw new ArgumentException("El ajuste debe ser distinto de 0.");
+
+    return _repository.AjustarStock(id, ajuste);
+  }
+
   // Largos máximos y campos presentes ya los valida [ApiController] con el modelo; aquí lo que no ve
   private void Validar(Producto producto)
   {
