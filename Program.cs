@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -15,7 +16,30 @@ var builder = WebApplication.CreateBuilder(args);
 // La API solo recibe JSON pequeño (las imágenes son URLs)
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 1_000_000); // 1 MB
 
-builder.Services.AddControllers();
+builder.Services
+  .AddControllers(options =>
+  {
+    // Permite que cadenas vacías ("") lleguen a la capa Service (mensajes en español y 401 genérico en login)
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+  })
+  .ConfigureApiBehaviorOptions(options =>
+  {
+    // Unifica cualquier error automático de ModelState ([MaxLength], JSON inválido) en formato { mensaje }
+    options.InvalidModelStateResponseFactory = context =>
+    {
+      var detalle = context.ModelState.Values
+        .SelectMany(v => v.Errors)
+        .Select(e => e.ErrorMessage)
+        .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
+
+      return new BadRequestObjectResult(new
+      {
+        mensaje = string.IsNullOrWhiteSpace(detalle)
+          ? "Los datos enviados no son válidos."
+          : detalle
+      });
+    };
+  });
 // Esquema Bearer en el documento OpenAPI: agrega el botón "Authorize" de Swagger para mandar el token
 builder.Services.AddOpenApi(options =>
 {

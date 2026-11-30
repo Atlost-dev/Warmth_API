@@ -34,9 +34,7 @@ public class AuthService : IAuthService
 
   public AuthRespuestaDto Registrar(RegistroDto dto)
   {
-    var email = NormalizarEmail(dto.Email);
-    if (!Regex.IsMatch(email, RegexEmail))
-      throw new ArgumentException("El correo no es válido.");
+    var email = NormalizarYValidarEmail(dto.Email);
 
     ValidarDatosPersonales(dto.Nombre, dto.Apellidos, dto.Telefono);
     ValidarPassword(dto.Password, dto.ConfirmarPassword);
@@ -62,20 +60,26 @@ public class AuthService : IAuthService
 
   public AuthRespuestaDto? IniciarSesion(LoginDto dto)
   {
-    var usuario = _repository.ObtenerPorEmail(NormalizarEmail(dto.Email));
+    var email = NormalizarEmail(dto.Email);
+    var password = dto.Password ?? string.Empty;
+
+    if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
+      return null;
+
+    var usuario = _repository.ObtenerPorEmail(email);
 
     // Correo inexistente, cuenta inactiva o contraseña mala dan el mismo null → mismo 401
     if (usuario == null || !usuario.Activo)
       return null;
 
-    var resultado = _hasher.VerifyHashedPassword(usuario, usuario.PasswordHash, dto.Password);
+    var resultado = _hasher.VerifyHashedPassword(usuario, usuario.PasswordHash, password);
     if (resultado == PasswordVerificationResult.Failed)
       return null;
 
     // El hash se hizo con parámetros viejos (p. ej. tras actualizar .NET): se guarda uno nuevo
     if (resultado == PasswordVerificationResult.SuccessRehashNeeded)
     {
-      usuario.PasswordHash = _hasher.HashPassword(usuario, dto.Password);
+      usuario.PasswordHash = _hasher.HashPassword(usuario, password);
       _repository.Actualizar(usuario);
     }
 
@@ -85,7 +89,10 @@ public class AuthService : IAuthService
   public UsuarioDto? ObtenerPerfil(int usuarioId)
   {
     var usuario = _repository.ObtenerPorId(usuarioId);
-    return usuario == null ? null : ADto(usuario);
+    if (usuario == null || !usuario.Activo)
+      return null;
+
+    return ADto(usuario);
   }
 
   public UsuarioDto? ActualizarPerfil(int usuarioId, ActualizarPerfilDto dto)
@@ -93,7 +100,7 @@ public class AuthService : IAuthService
     ValidarDatosPersonales(dto.Nombre, dto.Apellidos, dto.Telefono);
 
     var usuario = _repository.ObtenerPorId(usuarioId);
-    if (usuario == null)
+    if (usuario == null || !usuario.Activo)
       return null;
 
     usuario.Nombre = dto.Nombre.Trim();
@@ -103,33 +110,56 @@ public class AuthService : IAuthService
     return ADto(usuario);
   }
 
-  private static string NormalizarEmail(string email) => email.Trim().ToLowerInvariant();
+  internal static string NormalizarEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
 
-  private static void ValidarDatosPersonales(string nombre, string apellidos, string telefono)
+  internal static string NormalizarYValidarEmail(string? email)
+  {
+    var limpio = NormalizarEmail(email);
+    if (string.IsNullOrEmpty(limpio) || limpio.Length > 150 || !Regex.IsMatch(limpio, RegexEmail))
+      throw new ArgumentException("El correo no es válido.");
+
+    return limpio;
+  }
+
+  internal static void ValidarReglasPassword(string? password)
+  {
+    var valor = password ?? string.Empty;
+
+    if (valor.Length < 8 || valor.Length > 64)
+      throw new ArgumentException("La contraseña debe tener entre 8 y 64 caracteres.");
+
+    if (!Regex.IsMatch(valor, RegexPermitidos))
+      throw new ArgumentException("La contraseña no puede tener espacios ni caracteres invisibles.");
+
+    if (!Regex.IsMatch(valor, RegexMayuscula) || !Regex.IsMatch(valor, RegexMinuscula) ||
+        !Regex.IsMatch(valor, RegexNumero) || !Regex.IsMatch(valor, RegexSimbolo))
+      throw new ArgumentException("La contraseña debe tener al menos una mayúscula, una minúscula, un número y un símbolo.");
+  }
+
+  private static void ValidarDatosPersonales(string? nombre, string? apellidos, string? telefono)
   {
     if (string.IsNullOrWhiteSpace(nombre))
       throw new ArgumentException("El nombre es obligatorio.");
 
+    if (nombre.Trim().Length > 100)
+      throw new ArgumentException("El nombre no puede exceder 100 caracteres.");
+
     if (string.IsNullOrWhiteSpace(apellidos))
       throw new ArgumentException("Los apellidos son obligatorios.");
 
-    if (!Regex.IsMatch(telefono.Trim(), RegexTelefono))
+    if (apellidos.Trim().Length > 100)
+      throw new ArgumentException("Los apellidos no pueden exceder 100 caracteres.");
+
+    var tel = (telefono ?? string.Empty).Trim();
+    if (!Regex.IsMatch(tel, RegexTelefono))
       throw new ArgumentException("El teléfono debe tener 10 dígitos.");
   }
 
-  private static void ValidarPassword(string password, string confirmarPassword)
+  private static void ValidarPassword(string? password, string? confirmarPassword)
   {
-    if (password.Length < 8 || password.Length > 64)
-      throw new ArgumentException("La contraseña debe tener entre 8 y 64 caracteres.");
+    ValidarReglasPassword(password);
 
-    if (!Regex.IsMatch(password, RegexPermitidos))
-      throw new ArgumentException("La contraseña no puede tener espacios ni caracteres invisibles.");
-
-    if (!Regex.IsMatch(password, RegexMayuscula) || !Regex.IsMatch(password, RegexMinuscula) ||
-        !Regex.IsMatch(password, RegexNumero) || !Regex.IsMatch(password, RegexSimbolo))
-      throw new ArgumentException("La contraseña debe tener al menos una mayúscula, una minúscula, un número y un símbolo.");
-
-    if (password != confirmarPassword)
+    if ((password ?? string.Empty) != (confirmarPassword ?? string.Empty))
       throw new ArgumentException("Las contraseñas no coinciden.");
   }
 
@@ -143,7 +173,7 @@ public class AuthService : IAuthService
       Usuario = ADto(usuario)
     };
   }
-  
+
   private string GenerarToken(Usuario usuario, int minutos)
   {
     var jwt = _configuration.GetSection("Jwt");
