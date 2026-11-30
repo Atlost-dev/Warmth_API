@@ -44,6 +44,8 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<ICategoriaRepository, CategoriaPostgresRepository>();
 builder.Services.AddScoped<ICategoriaService, CategoriaService>();
+builder.Services.AddScoped<IProductoRepository, ProductoPostgresRepository>();
+builder.Services.AddScoped<IProductoService, ProductoService>();
 
 // JWT: se validan emisor, audiencia, expiración y firma
 var jwt = builder.Configuration.GetSection("Jwt");
