@@ -82,9 +82,10 @@ public class ProductoPostgresRepository : IProductoRepository
   public int? AjustarStock(int id, int ajuste)
   {
     // Se suma al valor actual en la base (igual que crear/cancelar pedidos), así no se pisa una venta.
-    // La condición Stock + ajuste >= 0 evita dejar stock negativo aunque haya una compra al mismo tiempo
+    // La condición evita dejar stock negativo aunque haya una compra al mismo tiempo.
+    // Se compara en long: en int, un ajuste enorme desbordaría en PostgreSQL y daría 500 en vez de 400
     var filasAfectadas = _context.Productos
-      .Where(p => p.Id == id && p.Stock + ajuste >= 0)
+      .Where(p => p.Id == id && (long)p.Stock + ajuste >= 0 && (long)p.Stock + ajuste <= int.MaxValue)
       .ExecuteUpdate(cambios => cambios.SetProperty(p => p.Stock, p => p.Stock + ajuste));
 
     if (filasAfectadas == 0)
@@ -92,7 +93,7 @@ public class ProductoPostgresRepository : IProductoRepository
       if (!_context.Productos.Any(p => p.Id == id))
         return null;
 
-      throw new ArgumentException("El ajuste dejaría el stock en negativo.");
+      throw new ArgumentException("El ajuste dejaría el stock en negativo o por encima del máximo permitido.");
     }
 
     return _context.Productos.Where(p => p.Id == id).Select(p => p.Stock).First();
