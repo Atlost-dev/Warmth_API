@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Warmth_API.Data;
 using Warmth_API.DTOs.Admin;
 using Warmth_API.Models;
-using Warmth_API.Services;
 
 namespace Warmth_API.Repositories;
 
@@ -47,7 +46,7 @@ public class PedidoPostgresRepository : IPedidoRepository
     return ConsultarPedidos().FirstOrDefault(pedido => pedido.Id == id);
   }
 
-  public bool ActualizarEstado(Pedido pedido, string estado)
+  public bool ActualizarEstado(Pedido pedido, string estado, bool devolverStock)
   {
     using var transaccion = _context.Database.BeginTransaction();
 
@@ -59,7 +58,7 @@ public class PedidoPostgresRepository : IPedidoRepository
     if (filasAfectadas == 0)
       return false;
 
-    if (estado == ReglasNegocio.EstadoCancelado)
+    if (devolverStock)
     {
       foreach (var detalle in pedido.Detalles.OrderBy(detalle => detalle.ProductoId))
       {

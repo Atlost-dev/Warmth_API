@@ -13,7 +13,7 @@ public interface IPedidoRepository
 
     Pedido? ObtenerPorId(int id);
 
-    bool ActualizarEstado(Pedido pedido, string estado);
+    bool ActualizarEstado(Pedido pedido, string estado, bool devolverStock);
 
     bool Crear(Pedido pedido, int carritoId);
 

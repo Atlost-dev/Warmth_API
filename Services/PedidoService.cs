@@ -104,8 +104,8 @@ public class PedidoService : IPedidoService
             throw new ArgumentException("Solo puedes cancelar pedidos pendientes.");
 
         // ActualizarEstado regresa el stock al cancelar
-        if (!_repository.ActualizarEstado(pedido, ReglasNegocio.EstadoCancelado))
-            throw new ArgumentException("El estado del pedido cambió. Consulta el pedido e inténtalo de nuevo.");
+        if (!_repository.ActualizarEstado(pedido, ReglasNegocio.EstadoCancelado, devolverStock: true))
+            throw new InvalidOperationException("El estado del pedido cambió. Consulta el pedido e inténtalo de nuevo.");
 
         pedido.Estado = ReglasNegocio.EstadoCancelado;
         return ConvertirAPedidoDto(pedido);
@@ -140,8 +140,9 @@ public class PedidoService : IPedidoService
         if (nuevoEstado is null || !EsTransicionValida(pedido.Estado, nuevoEstado))
             throw new ArgumentException("La transición de estado del pedido no está permitida.");
 
-        if (!_repository.ActualizarEstado(pedido, nuevoEstado))
-            throw new ArgumentException("El estado del pedido cambió. Consulta el pedido e inténtalo de nuevo.");
+        var devolverStock = nuevoEstado == ReglasNegocio.EstadoCancelado;
+        if (!_repository.ActualizarEstado(pedido, nuevoEstado, devolverStock))
+            throw new InvalidOperationException("El estado del pedido cambió. Consulta el pedido e inténtalo de nuevo.");
 
         pedido.Estado = nuevoEstado;
         return ConvertirAPedidoDto(pedido);
