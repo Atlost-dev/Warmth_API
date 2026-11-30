@@ -111,26 +111,275 @@ Content-Type: application/json
   "telefono": "55-1111"
 }
 
-### Resumen con token de administrador (200)
-GET {{Warmth_API_HostAddress}}/admin/resumen
-Authorization: Bearer {{tokenAdmin}}
-Accept: application/json
+### ───────────── Categorías ─────────────
 
-### Resumen con token de cliente (403)
-GET {{Warmth_API_HostAddress}}/admin/resumen
-Authorization: Bearer {{tokenCliente}}
-Accept: application/json
+### Login de administrador → 200 (ejecútalo antes de las escrituras)
+# @name loginAdmin
+POST {{Warmth_API_HostAddress}}/auth/login
+Content-Type: application/json
 
-### Resumen sin token (401)
-GET {{Warmth_API_HostAddress}}/admin/resumen
-Accept: application/json
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
 
-### Historial del cliente (200)
-GET {{Warmth_API_HostAddress}}/pedidos
-Authorization: Bearer {{tokenCliente}}
-Accept: application/json
+### Categorías activas (público) → 200
+GET {{Warmth_API_HostAddress}}/categorias
 
-### Detalle de un pedido del cliente (200 para un pedido propio, 404 en otro caso)
-GET {{Warmth_API_HostAddress}}/pedidos/{{pedidoId}}
-Authorization: Bearer {{tokenCliente}}
-Accept: application/json
+### Crear categoría → 201 (la primera vez) · 409 si ya existe
+# @name nuevaCategoria
+POST {{Warmth_API_HostAddress}}/categorias
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Amplificadores",
+  "descripcion": "Amplificadores de audífonos"
+}
+
+### Crear con el mismo nombre en otra capitalización → 409
+POST {{Warmth_API_HostAddress}}/categorias
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "  amplificadores "
+}
+
+### Crear con nombre vacío → 400
+POST {{Warmth_API_HostAddress}}/categorias
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "   "
+}
+
+### Crear como cliente → 403 (usa el login de cliente de arriba)
+POST {{Warmth_API_HostAddress}}/categorias
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Cables"
+}
+
+### Crear sin token → 401
+POST {{Warmth_API_HostAddress}}/categorias
+Content-Type: application/json
+
+{
+  "nombre": "Cables"
+}
+
+### Actualizar → 204 (usa la categoría creada arriba)
+PUT {{Warmth_API_HostAddress}}/categorias/{{nuevaCategoria.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Amplificadores",
+  "descripcion": "Amplificadores de audífonos y DAC/AMP",
+  "activo": true
+}
+
+### Actualizar una que no existe → 404
+PUT {{Warmth_API_HostAddress}}/categorias/9999
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "No existe",
+  "activo": true
+}
+
+### Desactivar → 204 (ya no sale en el GET público)
+DELETE {{Warmth_API_HostAddress}}/categorias/{{nuevaCategoria.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+
+### Reactivar con PUT "activo": true → 204
+PUT {{Warmth_API_HostAddress}}/categorias/{{nuevaCategoria.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Amplificadores",
+  "activo": true
+}
+
+### Desactivar una categoría con productos activos → 409 (cuando existan productos en la 1)
+DELETE {{Warmth_API_HostAddress}}/categorias/1
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+
+### ───────────── Productos ─────────────
+
+### Catálogo público → 200 (solo activos de categorías activas)
+GET {{Warmth_API_HostAddress}}/productos
+
+### Filtrar por categoría → 200
+GET {{Warmth_API_HostAddress}}/productos?categoriaId=1
+
+### Buscar sin distinguir mayúsculas → 200 (encuentra "Sennheiser ...")
+GET {{Warmth_API_HostAddress}}/productos?buscar=SENN
+
+### Crear producto → 201
+# @name nuevoProducto
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Sennheiser IE 600",
+  "descripcion": "IEM de un solo driver dinámico de 7 mm. Impedancia 18 Ω.",
+  "precio": 15999.00,
+  "stock": 8,
+  "imagenUrl": "https://example.com/ie600.jpg",
+  "categoriaId": 1,
+  "destacado": true
+}
+
+### Detalle público → 200
+GET {{Warmth_API_HostAddress}}/productos/{{nuevoProducto.response.body.id}}
+
+### Crear con precio 0 → 400
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Gratis",
+  "descripcion": "x",
+  "precio": 0,
+  "stock": 1,
+  "imagenUrl": "https://example.com/x.jpg",
+  "categoriaId": 1
+}
+
+### Crear con precio 0.001 → 400 (Postgres lo guardaría como 0.00)
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Casi gratis",
+  "descripcion": "x",
+  "precio": 0.001,
+  "stock": 1,
+  "imagenUrl": "https://example.com/x.jpg",
+  "categoriaId": 1
+}
+
+### Crear con más de dos decimales → 400 (Postgres lo guardaría como 16.00)
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Tres decimales",
+  "descripcion": "x",
+  "precio": 15.999,
+  "stock": 1,
+  "imagenUrl": "https://example.com/x.jpg",
+  "categoriaId": 1
+}
+
+### Actualizar con precio 0.001 → 400 (usa el producto creado arriba)
+PUT {{Warmth_API_HostAddress}}/productos/{{nuevoProducto.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Sennheiser IE 600",
+  "descripcion": "IEM de un solo driver dinámico de 7 mm. Impedancia 18 Ω.",
+  "precio": 0.001,
+  "stock": 3,
+  "imagenUrl": "https://example.com/ie600.jpg",
+  "categoriaId": 1,
+  "activo": true,
+  "destacado": true
+}
+
+### Crear con imagenUrl "javascript:" → 400
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Malicioso",
+  "descripcion": "x",
+  "precio": 10,
+  "stock": 1,
+  "imagenUrl": "javascript:alert(1)",
+  "categoriaId": 1
+}
+
+### Crear con una categoría que no existe → 400
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Huérfano",
+  "descripcion": "x",
+  "precio": 10,
+  "stock": 1,
+  "imagenUrl": "https://example.com/x.jpg",
+  "categoriaId": 9999
+}
+
+### Crear como cliente → 403
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{login.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Intento de cliente",
+  "descripcion": "x",
+  "precio": 10,
+  "stock": 1,
+  "imagenUrl": "https://example.com/x.jpg",
+  "categoriaId": 1
+}
+
+### Desactivar la categoría 1, que ahora tiene un producto activo → 409
+DELETE {{Warmth_API_HostAddress}}/categorias/1
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+
+### Actualizar → 204 (precio y stock nuevos)
+PUT {{Warmth_API_HostAddress}}/productos/{{nuevoProducto.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Sennheiser IE 600",
+  "descripcion": "IEM de un solo driver dinámico de 7 mm. Impedancia 18 Ω.",
+  "precio": 14999.00,
+  "stock": 3,
+  "imagenUrl": "https://example.com/ie600.jpg",
+  "categoriaId": 1,
+  "activo": true,
+  "destacado": true
+}
+
+### Actualizar uno que no existe → 404
+PUT {{Warmth_API_HostAddress}}/productos/9999
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "No existe",
+  "descripcion": "x",
+  "precio": 10,
+  "stock": 1,
+  "imagenUrl": "https://example.com/x.jpg",
+  "categoriaId": 1
+}
+
+### Desactivar → 204
+DELETE {{Warmth_API_HostAddress}}/productos/{{nuevoProducto.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+
+### Detalle de un producto inactivo → 404
+GET {{Warmth_API_HostAddress}}/productos/{{nuevoProducto.response.body.id}}
+
+###
