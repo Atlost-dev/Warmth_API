@@ -9,6 +9,12 @@ public interface IPedidoRepository
 
     Pedido? ObtenerPorIdYUsuario(int id, int usuarioId);
 
+    List<Pedido> ObtenerTodos(string? estado);
+
+    Pedido? ObtenerPorId(int id);
+
+    bool ActualizarEstado(Pedido pedido, string estado);
+
     int ContarPedidos();
 
     decimal SumarVentas(string estadoExcluido);
