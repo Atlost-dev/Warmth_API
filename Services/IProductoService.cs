@@ -10,4 +10,5 @@ public interface IProductoService
   Producto Agregar(Producto nuevo);
   bool Actualizar(int id, Producto actualizado);    // false → 404
   bool Desactivar(int id);                          // false → 404
+  int? AjustarStock(int id, int ajuste);            // null → 404
 }

@@ -10,5 +10,6 @@ public interface IProductoRepository
   Producto Agregar(Producto producto);
   bool Actualizar(int id, Producto producto);
   bool Desactivar(int id);
+  int? AjustarStock(int id, int ajuste);                           // Stock resultante; null → no existe
   List<Producto> ObtenerStockBajo(int limite);                     // Resumen del admin (Issue 4)
 }
