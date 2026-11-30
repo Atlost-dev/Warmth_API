@@ -42,6 +42,10 @@ builder.Services.AddDbContext<PostgresDbContext>(options =>
 builder.Services.AddScoped<IUsuarioRepository, UsuarioPostgresRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+builder.Services.AddScoped<IDireccionRepository, DireccionPostgresRepository>();
+builder.Services.AddScoped<IDireccionService, DireccionService>();
+builder.Services.AddScoped<ICarritoRepository, CarritoPostgresRepository>();
+builder.Services.AddScoped<ICarritoService, CarritoService>();
 
 // JWT: se validan emisor, audiencia, expiración y firma
 var jwt = builder.Configuration.GetSection("Jwt");
