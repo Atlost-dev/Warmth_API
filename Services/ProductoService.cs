@@ -5,6 +5,7 @@ namespace Warmth_API.Services;
 
 public class ProductoService : IProductoService
 {
+  private const decimal PrecioMinimo = 0.01m;
   private const decimal PrecioMaximo = 99_999_999.99m; // Lo que cabe en numeric(10,2)
 
   private readonly IProductoRepository _repository;
@@ -68,8 +69,12 @@ public class ProductoService : IProductoService
     if (string.IsNullOrWhiteSpace(producto.Descripcion))
       throw new ArgumentException("La descripción del producto es obligatoria.");
 
-    if (producto.Precio <= 0 || producto.Precio > PrecioMaximo)
-      throw new ArgumentException("El precio debe ser mayor a 0 y menor a 100,000,000.");
+    if (producto.Precio < PrecioMinimo || producto.Precio > PrecioMaximo)
+      throw new ArgumentException("El precio debe estar entre 0.01 y 99,999,999.99.");
+
+    // numeric(10,2) redondea en silencio: 0.001 se guardaría como 0.00 y 15.999 como 16.00
+    if (decimal.Round(producto.Precio, 2) != producto.Precio)
+      throw new ArgumentException("El precio puede tener como máximo dos decimales.");
 
     if (producto.Stock < 0)
       throw new ArgumentException("El stock no puede ser negativo.");

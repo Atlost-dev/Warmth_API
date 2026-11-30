@@ -28,7 +28,15 @@ Rama `catálogo-categoría-y-producto` · Issue #3 · Fase 3 de la [guía](../Gu
 - **Regla extra:** no se puede crear ni dejar activo un producto en una categoría inactiva (400). Sin ella, el admin podría saltarse el 409 de categorías y tener productos "activos" que no salen en la tienda. Para editar un producto de una categoría inactiva hay que reactivarla, moverlo a otra o mandarlo con `activo: false`.
 - **Reactivar** es un `PUT` con `"activo": true`. En los dos `PUT`, si no se manda `activo`, vale `true` (es el valor inicial del modelo); `destacado` vale `false`.
 - **Largo máximo:** lo valida `[ApiController]` con los `[MaxLength]` del modelo y responde 400 en formato `ProblemDetails`, no `{ mensaje }` (igual que en Auth).
-- **Precio máximo** 99,999,999.99, lo que cabe en `numeric(10,2)`; más alto da 400 en lugar de un 500 de la base.
+- **Precio** entre 0.01 y 99,999,999.99 (lo que cabe en `numeric(10,2)`) y con máximo dos decimales; fuera de eso, 400.
 
 **Riesgos aceptados**
 - Si dos `POST` crean al mismo instante una categoría con el mismo nombre, el índice único rechaza la segunda, pero responde **500** en vez de 409 (comentario `shortcut:` en `CategoriaService`).
+
+## Corrección de errores o bugs
+
+Observaciones de la revisión del PR.
+
+| Observación | Qué pasaba | Corrección |
+| :--- | :--- | :--- |
+| Un precio como `0.001` pasaba la validación | Solo se revisaba `Precio > 0`. La columna `numeric(10,2)` redondea sin avisar, así que `0.001` se guardaba como `0.00` (un producto gratis) y `15.999` como `16.00`. | `ProductoService` exige un precio de al menos 0.01 y con máximo dos decimales (`decimal.Round(precio, 2) != precio` → 400). Como `Agregar` y `Actualizar` usan el mismo `Validar`, aplica a los dos. Probado con curl: `0`, `0.001`, `0.009`, `15.999`, `-5` y `100000000` dan 400 en `POST` y en `PUT`; `0.01`, `15.990` y `99999999.99` pasan. Las peticiones quedaron en `Warmth_API.http`. |

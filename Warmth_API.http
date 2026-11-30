@@ -252,6 +252,50 @@ Content-Type: application/json
   "categoriaId": 1
 }
 
+### Crear con precio 0.001 → 400 (Postgres lo guardaría como 0.00)
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Casi gratis",
+  "descripcion": "x",
+  "precio": 0.001,
+  "stock": 1,
+  "imagenUrl": "https://example.com/x.jpg",
+  "categoriaId": 1
+}
+
+### Crear con más de dos decimales → 400 (Postgres lo guardaría como 16.00)
+POST {{Warmth_API_HostAddress}}/productos
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Tres decimales",
+  "descripcion": "x",
+  "precio": 15.999,
+  "stock": 1,
+  "imagenUrl": "https://example.com/x.jpg",
+  "categoriaId": 1
+}
+
+### Actualizar con precio 0.001 → 400 (usa el producto creado arriba)
+PUT {{Warmth_API_HostAddress}}/productos/{{nuevoProducto.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.access_token}}
+Content-Type: application/json
+
+{
+  "nombre": "Sennheiser IE 600",
+  "descripcion": "IEM de un solo driver dinámico de 7 mm. Impedancia 18 Ω.",
+  "precio": 0.001,
+  "stock": 3,
+  "imagenUrl": "https://example.com/ie600.jpg",
+  "categoriaId": 1,
+  "activo": true,
+  "destacado": true
+}
+
 ### Crear con imagenUrl "javascript:" → 400
 POST {{Warmth_API_HostAddress}}/productos
 Authorization: Bearer {{loginAdmin.response.body.access_token}}
