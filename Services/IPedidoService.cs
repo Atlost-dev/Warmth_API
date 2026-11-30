@@ -10,6 +10,10 @@ public interface IPedidoService
 
     PedidoDto? ObtenerPorIdYUsuario(int id, int usuarioId);
 
+    PedidoDto Crear(int usuarioId, CrearPedidoDto datos);
+
+    PedidoDto? Cancelar(int id, int usuarioId);
+
     List<PedidoDto> ObtenerTodos(string? estado);
 
     PedidoDto? ActualizarEstado(int id, string estado);

@@ -15,6 +15,8 @@ public interface IPedidoRepository
 
     bool ActualizarEstado(Pedido pedido, string estado);
 
+    bool Crear(Pedido pedido, int carritoId);
+
     int ContarPedidos();
 
     decimal SumarVentas(string estadoExcluido);
