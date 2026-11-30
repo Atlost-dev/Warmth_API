@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Warmth_API.DTOs.Pedidos;
 using Warmth_API.Services;
 
 namespace Warmth_API.Controllers;
@@ -18,7 +19,7 @@ public class PedidosController : ControllerBase
     }
 
     [HttpGet]
-    public IActionResult ObtenerHistorial()
+    public ActionResult<List<PedidoDto>> ObtenerHistorial()
     {
         if (!TryObtenerUsuarioId(out int usuarioId))
             return Unauthorized();
@@ -27,7 +28,7 @@ public class PedidosController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult ObtenerPorId(int id)
+    public ActionResult<PedidoDto> ObtenerPorId(int id)
     {
         if (!TryObtenerUsuarioId(out int usuarioId))
             return Unauthorized();
