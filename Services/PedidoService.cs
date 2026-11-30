@@ -28,6 +28,50 @@ public class PedidoService : IPedidoService
         return pedido is null ? null : ConvertirAPedidoDto(pedido);
     }
 
+    public List<PedidoDto> ObtenerTodos(string? estado)
+    {
+        var filtro = estado?.Trim();
+        filtro = string.IsNullOrEmpty(filtro) ? null : NormalizarEstado(filtro) ?? filtro;
+
+        return _repository.ObtenerTodos(filtro)
+            .Select(ConvertirAPedidoDto)
+            .ToList();
+    }
+
+    public PedidoDto? ActualizarEstado(int id, string estado)
+    {
+        var pedido = _repository.ObtenerPorId(id);
+        if (pedido is null)
+            return null;
+
+        var nuevoEstado = NormalizarEstado(estado.Trim());
+        if (nuevoEstado is null || !EsTransicionValida(pedido.Estado, nuevoEstado))
+            throw new ArgumentException("La transición de estado del pedido no está permitida.");
+
+        if (!_repository.ActualizarEstado(pedido, nuevoEstado))
+            throw new ArgumentException("El estado del pedido cambió. Consulta el pedido e inténtalo de nuevo.");
+
+        pedido.Estado = nuevoEstado;
+        return ConvertirAPedidoDto(pedido);
+    }
+
+    private static string? NormalizarEstado(string estado)
+    {
+        return Array.Find(ReglasNegocio.EstadosPedido,
+            valido => string.Equals(valido, estado, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool EsTransicionValida(string actual, string siguiente)
+    {
+        return (actual, siguiente) switch
+        {
+            (ReglasNegocio.EstadoPendiente, ReglasNegocio.EstadoPagado or ReglasNegocio.EstadoCancelado) => true,
+            (ReglasNegocio.EstadoPagado, ReglasNegocio.EstadoEnviado or ReglasNegocio.EstadoCancelado) => true,
+            (ReglasNegocio.EstadoEnviado, ReglasNegocio.EstadoEntregado) => true,
+            _ => false
+        };
+    }
+
     public ResumenDto ObtenerResumen()
     {
         return new ResumenDto

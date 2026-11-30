@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Warmth_API.Data;
 using Warmth_API.DTOs.Admin;
 using Warmth_API.Models;
+using Warmth_API.Services;
 
 namespace Warmth_API.Repositories;
 
@@ -16,7 +17,8 @@ public class PedidoPostgresRepository : IPedidoRepository
 
   public List<Pedido> ObtenerPorUsuario(int usuarioId)
   {
-    return ConsultarPedidosDelUsuario(usuarioId)
+    return ConsultarPedidos()
+      .Where(pedido => pedido.UsuarioId == usuarioId)
       .OrderByDescending(pedido => pedido.FechaCreacion)
       .ThenByDescending(pedido => pedido.Id)
       .ToList();
@@ -24,8 +26,52 @@ public class PedidoPostgresRepository : IPedidoRepository
 
   public Pedido? ObtenerPorIdYUsuario(int id, int usuarioId)
   {
-    return ConsultarPedidosDelUsuario(usuarioId)
-      .FirstOrDefault(pedido => pedido.Id == id);
+    return ConsultarPedidos()
+      .FirstOrDefault(pedido => pedido.Id == id && pedido.UsuarioId == usuarioId);
+  }
+
+  public List<Pedido> ObtenerTodos(string? estado)
+  {
+    var consulta = ConsultarPedidos();
+    if (estado is not null)
+      consulta = consulta.Where(pedido => pedido.Estado == estado);
+
+    return consulta
+      .OrderByDescending(pedido => pedido.FechaCreacion)
+      .ThenByDescending(pedido => pedido.Id)
+      .ToList();
+  }
+
+  public Pedido? ObtenerPorId(int id)
+  {
+    return ConsultarPedidos().FirstOrDefault(pedido => pedido.Id == id);
+  }
+
+  public bool ActualizarEstado(Pedido pedido, string estado)
+  {
+    using var transaccion = _context.Database.BeginTransaction();
+
+    // La condición evita aplicar dos cambios sobre el mismo estado anterior.
+    var filasAfectadas = _context.Pedidos
+      .Where(actual => actual.Id == pedido.Id && actual.Estado == pedido.Estado)
+      .ExecuteUpdate(cambios => cambios.SetProperty(actual => actual.Estado, estado));
+
+    if (filasAfectadas == 0)
+      return false;
+
+    if (estado == ReglasNegocio.EstadoCancelado)
+    {
+      foreach (var detalle in pedido.Detalles.OrderBy(detalle => detalle.ProductoId))
+      {
+        _context.Productos
+          .Where(producto => producto.Id == detalle.ProductoId)
+          .ExecuteUpdate(cambios => cambios
+            .SetProperty(producto => producto.Stock, producto => producto.Stock + detalle.Cantidad));
+      }
+    }
+
+    transaccion.Commit();
+    return true;
   }
 
   public int ContarPedidos()
@@ -58,11 +104,10 @@ public class PedidoPostgresRepository : IPedidoRepository
       .ToArray();
   }
 
-  private IQueryable<Pedido> ConsultarPedidosDelUsuario(int usuarioId)
+  private IQueryable<Pedido> ConsultarPedidos()
   {
     return _context.Pedidos
       .AsNoTracking()
-      .Where(pedido => pedido.UsuarioId == usuarioId)
       .Include(pedido => pedido.Usuario)
       .Include(pedido => pedido.Detalles)
         .ThenInclude(detalle => detalle.Producto);
