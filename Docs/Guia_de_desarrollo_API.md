@@ -456,6 +456,36 @@ Reglas: la primera dirección se vuelve predeterminada; marcar una como `predete
 
 Todos los endpoints de las tablas anteriores son los mínimos del PDF, salvo los marcados _(extra)_. Los dos últimos responden la duda abierta en la guía del frontend (sección 5, _"cómo consultar y reactivar productos y categorías inactivos sin alterar el catálogo público"_): las pestañas Productos y Categorías del panel leen de `/admin/...` y reactivan con `PUT`.
 
+### Alta de productos desde el panel — lo que necesita la API (29/11/2026)
+
+El panel de administración va a crear productos con `POST /productos`. La imagen sigue siendo solo una URL (`ImagenUrl`): el administrador la consigue fuera de la tienda, en Wikimedia Commons (licencia Creative Commons) o en el bucket público `productos` de Supabase Storage, y la pega en el formulario. **La API no recibe ni guarda archivos.**
+
+**Lo que ya existe y no cambia:**
+
+| Pieza | Estado |
+| :--- | :--- |
+| `POST /productos` | Ya implementado (Admin). Fuerza `Activo = true`, asigna `FechaCreacion` y responde `201` con el producto creado. |
+| Validación de `ImagenUrl` | `ProductoService.Validar` ya exige una URL absoluta `http`/`https` (bloquea `javascript:`, Seguridad §1.6), y el modelo limita la columna a 500 caracteres. |
+| Validación de categoría | Ya rechaza con `400` una categoría inexistente o desactivada. Como todo producto nuevo nace activo, solo puede crearse en una categoría activa (las que ya devuelve `GET /categorias`). |
+| Modelo `Producto` | Sin cambios: no hace falta migración. |
+
+**Lo que hay que agregar:**
+
+- **`AdminController`** (`Controllers/AdminController.cs`), con `[Authorize(Roles = ReglasNegocio.RolAdministrador)]` a nivel de clase y `[Route("api/[controller]")]`. Para esta entrega solo necesita una acción: `GET /admin/productos`, que devuelve `_productoService.ObtenerTodos()`. `ObtenerTodos()` ya existe en `IProductoService`, `ProductoService` y el repositorio (ordenado por `Id`, incluye inactivos), pero ningún endpoint lo expone. Sin él, la tabla del panel solo vería los activos (`GET /productos`). El resto de `AdminController` (resumen, pedidos, `GET /admin/categorias`) sigue en la fase 7 del plan.
+
+**Lo que no se hace (decidido):**
+
+- **Sin integración con Supabase en la API:** sin claves, sin paquetes NuGet nuevos y sin variables de entorno. La subida de imágenes es manual.
+- **Sin restricción de dominios en `ImagenUrl`:** se acepta cualquier URL `http`/`https`. Solo el administrador puede escribirla, así que el riesgo es bajo. Si más adelante se quiere limitar a `upload.wikimedia.org` y `*.supabase.co`, se agrega en `Validar`.
+
+**Cómo probarlo en Swagger:**
+
+1. Iniciar sesión como administrador con `POST /api/auth/login` y pulsar _Authorize_ con el `access_token`.
+2. `GET /api/admin/productos` → `200` con todos los productos, activos e inactivos. Sin token → `401`; con token de un cliente → `403`.
+3. `POST /api/productos` con una `imagenUrl` directa de Wikimedia Commons (`https://upload.wikimedia.org/...`) y una categoría activa → `201`. Volver a llamar a `GET /api/admin/productos`: el producto nuevo aparece con `activo: true`.
+4. `POST /api/productos` con `imagenUrl: "javascript:alert(1)"` → `400` con `{ mensaje }`.
+5. `POST /api/productos` con el `categoriaId` de una categoría desactivada → `400`.
+
 ---
 
 ## 8. Capas: qué método tiene cada una
@@ -582,6 +612,20 @@ Orden sugerido (cada fase en su rama, con Pull Request a `main`, igual que el fr
 
 Las fases 3 a 5 son independientes entre sí una vez terminadas la 1 y la 2, así que pueden repartirse entre integrantes. Cada fase agrega sus peticiones a `Warmth_API.http` y se prueba en Swagger antes del PR.
 
+### Avance de Pedidos y Administración (Issue #5)
+
+Estado de la rama `feature/pedidos-y-admin`.
+
+| Ruta | Estado actual | Comportamiento |
+| :--- | :--- | :--- |
+| `GET /api/pedidos` | Implementada | Devuelve el historial del usuario autenticado, del pedido más reciente al más antiguo. |
+| `GET /api/pedidos/{id}` | Implementada | Consulta el pedido por ID y por usuario. Devuelve `404` si el pedido no existe o pertenece a otra cuenta. |
+| `GET /api/admin/resumen` | Implementada | Requiere el rol `Administrador`. Devuelve el total de pedidos, la suma de ventas sin pedidos cancelados y los productos activos con stock de 5 o menos. |
+
+- `PedidoPostgresRepository` consulta PostgreSQL mediante Entity Framework Core. `PedidoService` convierte los pedidos a `PedidoDto` y reúne las métricas en `ResumenDto`. El repositorio y el servicio están registrados en `Program.cs`.
+- `Warmth_API.http` contiene cinco peticiones preparadas para validar el historial, el detalle y el acceso al resumen con un token de administrador, con un token de cliente y sin token. JWT ya está integrado en esta rama mediante la fusión de `main`. Queda pendiente ejecutar estas peticiones con JWT contra la API.
+- Quedan por implementar el checkout, la cancelación del cliente, el listado de pedidos de administración con filtro por estado, el cambio de estado y los listados administrativos de productos y categorías.
+
 ### Lista de cotejo
 
 - [ ] Las 8 entidades del PDF creadas por migración en Postgres, con todos sus atributos mínimos; categorías semilla presentes.
@@ -591,6 +635,7 @@ Las fases 3 a 5 son independientes entre sí una vez terminadas la 1 y la 2, as�
 - [ ] Un cliente no puede leer ni modificar datos de otro usuario (probar con dos cuentas).
 - [ ] Un cliente recibe 403 en todos los endpoints de administrador.
 - [ ] Catálogo público sin productos ni categorías inactivas.
+- [ ] `GET /admin/productos` devuelve activos e inactivos y responde 401/403 sin token o con un cliente.
 - [ ] Carrito respeta el stock y calcula subtotal, envío ($99 / gratis desde $999) y total.
 - [ ] Checkout en transacción: genera folio, descuenta stock, congela precios y subtotales, guarda la dirección y vacía el carrito.
 - [ ] Cancelación solo en `Pendiente` (cliente) y devuelve stock.
@@ -614,6 +659,7 @@ Las fases 3 a 5 son independientes entre sí una vez terminadas la 1 y la 2, as�
 | Desactivar una categoría con productos activos | **Se rechaza con 409**; el admin primero desactiva o cambia de categoría esos productos. | En cascada: al reactivar la categoría no se sabría qué productos estaban activos. Permitirlo sin más: productos "activos" que no salen en la tienda. |
 | Cancelación por el admin | **Desde `Pendiente` o `Pagado`** (simula un reembolso); el cliente solo desde `Pendiente`. Siempre devuelve stock. | Solo `Pendiente`: no habría forma de cancelar un pedido pagado. Desde `Enviado`: devolvería stock de algo que ya salió. |
 | Formato del folio | **`W-` + `Id` a 6 dígitos** (`W-000042`). | Con fecha o aleatorio: más lógica sin beneficio para el proyecto. |
+| Imágenes de productos | **Solo URL.** El admin sube la imagen a mano (Wikimedia Commons con licencia Creative Commons, o el bucket público `productos` de Supabase Storage) y la API guarda la URL. | Endpoint de subida en la API hacia Supabase: más código, claves `service_role` y configuración; para el proyecto basta el paso manual. Subida directa desde el navegador: la app no usa Supabase Auth, así que el bucket tendría que aceptar escrituras anónimas. |
 | Expiración del token | **120 minutos.** | 30 min: la sesión se cerraría a media compra o en la presentación. Más de un día: un token robado dura demasiado. _Refresh token_: no lo pide el proyecto. |
 
 ### Lo que el frontend debe ajustar o confirmar
