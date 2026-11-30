@@ -74,6 +74,38 @@ public class PedidoPostgresRepository : IPedidoRepository
     return true;
   }
 
+  // Descuenta stock, guarda el pedido y vacía el carrito en una sola transacción
+  public bool Crear(Pedido pedido, int carritoId)
+  {
+    using var transaccion = _context.Database.BeginTransaction();
+
+    // La condición Stock >= Cantidad evita vender de más si dos clientes compran a la vez
+    foreach (var detalle in pedido.Detalles.OrderBy(detalle => detalle.ProductoId))
+    {
+      var filasAfectadas = _context.Productos
+        .Where(producto => producto.Id == detalle.ProductoId && producto.Activo && producto.Stock >= detalle.Cantidad)
+        .ExecuteUpdate(cambios => cambios
+          .SetProperty(producto => producto.Stock, producto => producto.Stock - detalle.Cantidad));
+
+      if (filasAfectadas == 0)
+        return false; // Sin Commit: la transacción se revierte al salir
+    }
+
+    // El folio usa el Id, que solo existe después de insertar; se pone uno temporal único
+    pedido.Folio = Guid.NewGuid().ToString("N")[..20];
+    _context.Pedidos.Add(pedido);
+    _context.SaveChanges();
+    pedido.Folio = $"W-{pedido.Id:D6}";
+    _context.SaveChanges();
+
+    _context.DetallesCarrito
+      .Where(detalle => detalle.CarritoId == carritoId)
+      .ExecuteDelete();
+
+    transaccion.Commit();
+    return true;
+  }
+
   public int ContarPedidos()
   {
     return _context.Pedidos.Count();

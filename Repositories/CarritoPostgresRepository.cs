@@ -18,6 +18,7 @@ public class CarritoPostgresRepository : ICarritoRepository
     var carrito = _context.Carritos
       .Include(c => c.Detalles)
         .ThenInclude(d => d.Producto)
+          .ThenInclude(p => p!.Categoria) // Para no vender productos de una categoría desactivada
       .FirstOrDefault(c => c.UsuarioId == usuarioId);
 
     if (carrito != null)
